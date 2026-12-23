@@ -1,12 +1,14 @@
 import { settingsStore } from "@/lib/store";
 import { PageTitle } from "@/components/ui";
+import TemplateSettings from "@/components/settings/TemplateSettings";
 import SettingsForm from "@/components/settings/SettingsForm";
 
 export default async function Page() {
   const s = await settingsStore.get();
   return (
     <div>
-      <PageTitle title="帳票設定" subtitle="見積書・請求書・領収書の番号・期限・税計算・備考" />
+      <PageTitle title="帳票設定" subtitle="見積書・請求書・領収書のテンプレート・番号・期限・税計算・備考" />
+      <TemplateSettings docs={s.docs} company={s.company} />
       <SettingsForm
         section="docs"
         title="番号と期限"
@@ -15,7 +17,6 @@ export default async function Page() {
           { key: "quotePrefix", label: "見積書の番号の頭文字", hint: "例: Q → Q-2026-0001" },
           { key: "invoicePrefix", label: "請求書の番号の頭文字", hint: "例: INV → INV-2026-0001" },
           { key: "receiptPrefix", label: "領収書の番号の頭文字", hint: "例: R → R-2026-0001" },
-          { key: "color", label: "帳票の色", type: "color" },
           { key: "quoteValidDays", label: "見積書の有効期限(発行日から何日)", type: "number" },
           { key: "invoiceDueDays", label: "請求書の支払期限(発行日から何日)", type: "number" },
           {

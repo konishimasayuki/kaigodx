@@ -1,0 +1,152 @@
+/* ===== 帳票(見積書・請求書・領収書)の用紙。A4=794px幅で固定し、画面では Scaled が縮小する ===== */
+.pd-screen { min-height: 100vh; background: #e2e8f0; }
+.pd-stage { max-width: 794px; margin: 0 auto; padding: 16px 0 40px; }
+.pd-scale { position: relative; overflow: hidden; }
+.pd-scale-in { position: absolute; left: 0; top: 0; width: 794px; transform-origin: 0 0; }
+
+.pd-paper {
+  --pd-t: color-mix(in srgb, var(--pd-c) 8%, #fff);
+  --pd-t2: color-mix(in srgb, var(--pd-c) 18%, #fff);
+  box-sizing: border-box; width: 794px; min-height: 1123px; padding: 52px 48px; background: #fff; color: #111;
+  font-size: 13px; line-height: 1.6; text-align: left; overflow-wrap: anywhere;
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", sans-serif;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.pd-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 28px; }
+.pd-title { grid-column: 2; font-size: 26px; font-weight: 700; line-height: 1.4; letter-spacing: .4em; text-indent: .4em; text-align: center; white-space: nowrap; border-bottom: 2px solid var(--pd-c); padding: 0 12px 4px; }
+.pd-meta { grid-column: 3; justify-self: end; font-size: 12px; }
+.pd-meta div { display: flex; justify-content: flex-end; gap: 10px; white-space: nowrap; }
+.pd-meta dt { color: #555; }
+.pd-parties { display: flex; justify-content: space-between; gap: 32px; margin-bottom: 26px; }
+.pd-to { flex: 1; min-width: 0; }
+.pd-to-name { display: inline-block; min-width: 75%; font-size: 18px; font-weight: 700; border-bottom: 1px solid var(--pd-c); padding-bottom: 4px; }
+.pd-to-name span { white-space: nowrap; }
+.pd-to-addr { margin-top: 6px; font-size: 12px; }
+.pd-lead { margin-top: 14px; }
+.pd-from { width: 270px; flex: none; font-size: 12px; text-align: right; }
+.pd-from-name { font-size: 15px; font-weight: 700; }
+.pd-subject { margin-bottom: 10px; font-size: 14px; }
+.pd-grand { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 430px; border: 2px solid var(--pd-c); padding: 9px 16px; margin-bottom: 20px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.pd-grand b { font-size: 23px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.pd-grand.wide { width: 100%; padding: 14px 24px; font-size: 16px; margin-bottom: 26px; }
+.pd-grand.wide b { font-size: 32px; }
+.pd-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12.5px; }
+.pd-table th, .pd-table td { border: 1px solid #444; padding: 7px 9px; text-align: left; font-weight: 400; }
+.pd-table thead th { background: var(--pd-t); font-weight: 700; white-space: nowrap; }
+.pd-paper .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pd-sum { border-collapse: collapse; margin: 14px 0 0 auto; width: 400px; font-size: 12.5px; }
+.pd-sum.left { margin-left: 0; }
+.pd-sum td { border: 1px solid #444; padding: 6px 10px; white-space: nowrap; }
+.pd-sum tr.sum td { font-size: 14px; font-weight: 700; background: var(--pd-t); }
+.pd-small { margin-top: 12px; font-size: 11.5px; color: #444; }
+.pd-box { margin-top: 18px; border: 1px solid #bbb; padding: 10px 14px; font-size: 12.5px; white-space: pre-wrap; break-inside: avoid; }
+.pd-box b { display: block; margin-bottom: 2px; }
+.pd-proviso { font-size: 16px; border-bottom: 1px solid #999; padding: 0 4px 6px; margin-bottom: 14px; }
+.pd-proviso span { margin-right: 18px; }
+.pd-received { font-size: 14px; margin-bottom: 26px; }
+
+/* 2 シンプル */
+.pd-t2 .pd-top { grid-template-columns: 1fr auto; }
+.pd-t2 .pd-title { grid-column: 1; justify-self: start; border: 0; padding: 0; text-indent: 0; font-weight: 500; color: var(--pd-c); }
+.pd-t2 .pd-meta { grid-column: 2; }
+.pd-t2 :is(.pd-table, .pd-sum) :is(th, td) { border: 0; border-bottom: 1px solid #ccc; }
+.pd-t2 .pd-table thead th { background: none; border-bottom: 2px solid var(--pd-c); }
+.pd-t2 .pd-sum tr.sum td { background: none; border-bottom: 2px solid var(--pd-c); }
+.pd-t2 .pd-grand { border-width: 2px 0; padding-left: 4px; padding-right: 4px; }
+.pd-t2 .pd-box { border: 0; border-top: 1px solid #ccc; padding: 10px 0; }
+
+/* 3 カラー帯 */
+.pd-t3 .pd-top { grid-template-columns: 1fr auto; background: var(--pd-c); color: #fff; padding: 14px 22px; }
+.pd-t3 .pd-title { grid-column: 1; justify-self: start; border: 0; padding: 0; text-indent: 0; }
+.pd-t3 .pd-meta { grid-column: 2; }
+.pd-t3 .pd-meta dt { color: rgba(255, 255, 255, .8); }
+.pd-t3 :is(.pd-table, .pd-sum) :is(th, td) { border-color: color-mix(in srgb, var(--pd-c) 35%, #fff); }
+.pd-t3 .pd-table thead th { background: var(--pd-c); color: #fff; border-color: var(--pd-c); }
+.pd-t3 .pd-sum tr.sum td { background: var(--pd-t2); }
+.pd-t3 .pd-grand { background: var(--pd-t); color: var(--pd-c); }
+.pd-t3 .pd-box { border-color: color-mix(in srgb, var(--pd-c) 35%, #fff); }
+
+/* 4 格調(明朝) */
+.pd-t4 { font-family: "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", "Yu Mincho", serif; }
+.pd-t4 .pd-title { border: 0; border-top: 3px double var(--pd-c); border-bottom: 3px double var(--pd-c); padding: 6px 30px; font-weight: 600; color: var(--pd-c); }
+.pd-t4 .pd-table thead th { background: none; border-bottom: 3px double var(--pd-c); }
+.pd-t4 .pd-sum tr.sum td { background: none; }
+.pd-t4 .pd-grand { border: 3px double var(--pd-c); }
+
+/* 5 モダン */
+.pd-t5 .pd-top { grid-template-columns: 1fr auto; }
+.pd-t5 .pd-title { grid-column: 1; justify-self: start; text-indent: 0; border: 0; border-left: 9px solid var(--pd-c); padding: 0 0 0 14px; font-size: 34px; letter-spacing: .1em; }
+.pd-t5 .pd-meta { grid-column: 2; }
+.pd-t5 :is(.pd-table, .pd-sum) :is(th, td) { border: 0; border-bottom: 1px solid var(--pd-t2); }
+.pd-t5 .pd-table thead th { background: var(--pd-c); color: #fff; }
+.pd-t5 .pd-table tbody tr:nth-child(even) { background: var(--pd-t); }
+.pd-t5 .pd-sum tr.sum td { background: var(--pd-t2); }
+.pd-t5 .pd-grand { border: 0; background: var(--pd-c); color: #fff; border-radius: 10px; }
+.pd-t5 .pd-box { border: 0; background: var(--pd-t); border-radius: 10px; }
+
+/* 6 トップライン */
+.pd-t6 { border-top: 8px solid var(--pd-c); padding-top: 44px; }
+.pd-t6 .pd-title { border: 0; color: var(--pd-c); }
+.pd-t6 :is(.pd-table, .pd-sum) :is(th, td) { border: 0; border-bottom: 1px solid #ddd; }
+.pd-t6 .pd-table thead th { background: none; color: var(--pd-c); border-bottom: 2px solid var(--pd-c); }
+.pd-t6 .pd-sum tr.sum td { background: none; color: var(--pd-c); }
+.pd-t6 .pd-grand { border: 0; border-bottom: 3px solid var(--pd-c); padding-left: 0; padding-right: 0; }
+.pd-t6 .pd-box { border-color: #ddd; }
+
+/* 7 サイドバー */
+.pd-t7 { border-left: 18px solid var(--pd-c); padding-left: 38px; }
+.pd-t7 .pd-top { grid-template-columns: 1fr auto; }
+.pd-t7 .pd-title { grid-column: 1; justify-self: start; text-indent: 0; border: 0; padding: 0; font-size: 32px; letter-spacing: .2em; color: var(--pd-c); }
+.pd-t7 .pd-meta { grid-column: 2; }
+.pd-t7 :is(.pd-table, .pd-sum) :is(th, td) { border: 0; border-bottom: 1px solid var(--pd-t2); }
+.pd-t7 .pd-table thead th, .pd-t7 .pd-sum tr.sum td { background: var(--pd-t2); }
+.pd-t7 .pd-grand { border: 0; background: var(--pd-t2); }
+.pd-t7 .pd-box { border: 0; background: var(--pd-t); }
+
+/* 8 丸枠見出し */
+.pd-t8 .pd-title { border: 2px solid var(--pd-c); border-radius: 999px; color: var(--pd-c); padding: 5px 34px; }
+.pd-t8 :is(.pd-table, .pd-sum) :is(th, td) { border-color: var(--pd-t2); }
+.pd-t8 .pd-table thead th { color: var(--pd-c); }
+.pd-t8 .pd-grand { border-radius: 12px; color: var(--pd-c); }
+.pd-t8 .pd-box { border-color: var(--pd-t2); border-radius: 12px; }
+
+/* 9 淡色ヘッダー */
+.pd-t9 .pd-top { grid-template-columns: 1fr auto; background: var(--pd-t2); padding: 18px 22px; border-radius: 10px; }
+.pd-t9 .pd-title { grid-column: 1; justify-self: start; text-indent: 0; border: 0; padding: 0; color: var(--pd-c); }
+.pd-t9 .pd-meta { grid-column: 2; }
+.pd-t9 :is(.pd-table, .pd-sum) :is(th, td) { border: 0; border-bottom: 1px solid var(--pd-t2); }
+.pd-t9 .pd-table thead th { background: var(--pd-t2); color: var(--pd-c); }
+.pd-t9 .pd-grand { border: 0; background: var(--pd-t); color: var(--pd-c); border-radius: 10px; }
+.pd-t9 .pd-box { border-color: var(--pd-t2); border-radius: 10px; }
+
+/* 10 コンパクト */
+.pd-t10 { font-size: 11.5px; line-height: 1.45; padding-top: 40px; padding-bottom: 40px; }
+.pd-t10 .pd-top { grid-template-columns: 1fr auto; align-items: end; margin-bottom: 14px; border-bottom: 3px solid var(--pd-c); padding-bottom: 5px; }
+.pd-t10 .pd-title { grid-column: 1; justify-self: start; text-indent: 0; border: 0; padding: 0; font-size: 21px; color: var(--pd-c); }
+.pd-t10 .pd-meta { grid-column: 2; font-size: 11px; }
+.pd-t10 .pd-parties { margin-bottom: 14px; }
+.pd-t10 .pd-to-name { font-size: 15px; }
+.pd-t10 .pd-from { font-size: 11px; }
+.pd-t10 .pd-subject { font-size: 12px; margin-bottom: 6px; }
+.pd-t10 .pd-grand:not(.wide) { width: 340px; padding: 4px 10px; margin-bottom: 12px; font-size: 12px; }
+.pd-t10 .pd-grand:not(.wide) b { font-size: 18px; }
+.pd-t10 .pd-table, .pd-t10 .pd-sum { font-size: 11px; }
+.pd-t10 :is(.pd-table, .pd-sum) :is(th, td) { padding: 3px 7px; border-color: #bbb; }
+.pd-t10 .pd-table thead th { background: var(--pd-c); color: #fff; border-color: var(--pd-c); }
+.pd-t10 .pd-box { margin-top: 10px; padding: 6px 10px; font-size: 11px; }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body:has(.pd-screen) { display: block; background: #fff; }
+  .pd-bar { display: none; }
+  .pd-screen { min-height: 0; background: #fff; }
+  .pd-stage { max-width: none; padding: 0; margin: 0; }
+  .pd-stage .pd-scale { height: auto !important; overflow: visible; }
+  .pd-stage .pd-scale-in { position: static; width: auto; transform: none !important; visibility: visible !important; }
+  /* A4から余白を引いた幅で固定。端末ごとの印刷幅の違いで折り返しが変わらないようにする */
+  .pd-stage .pd-paper { width: 185mm; min-height: 0; padding: 0; }
+  .pd-stage .pd-t6 { padding-top: 24px; }
+  .pd-stage .pd-t7 { padding-left: 26px; min-height: 270mm; }
+  .pd-table tr, .pd-sum, .pd-grand { break-inside: avoid; }
+}

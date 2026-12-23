@@ -178,7 +178,8 @@ export const DEFAULT_SETTINGS: Settings = {
     noteQuote: "",
     noteInvoice: "お振込手数料はご負担をお願いいたします。",
     noteReceipt: "",
-    color: "#2563eb",
+    templates: { quote: 3, invoice: 3, receipt: 3 },
+    colors: { quote: "", invoice: "", receipt: "" },
     autoJournal: true,
   },
   accounting: {
@@ -224,9 +225,21 @@ function mergeSettings(saved: Partial<Settings> | null): Settings {
   const s = saved ?? {};
   return {
     company: { ...DEFAULT_SETTINGS.company, ...(s.company ?? {}) },
-    docs: { ...DEFAULT_SETTINGS.docs, ...(s.docs ?? {}) },
+    docs: mergeDocs(s.docs),
     accounting: { ...DEFAULT_SETTINGS.accounting, ...(s.accounting ?? {}) },
     login: { ...DEFAULT_SETTINGS.login, ...(s.login ?? {}) },
+  };
+}
+
+// 旧バージョンの「帳票の色」(1色だけ)は、変更されていれば3帳票の色として引き継ぐ
+function mergeDocs(d?: Partial<Settings["docs"]> & { color?: string }): Settings["docs"] {
+  const { color, ...rest } = d ?? {};
+  const old = color && color.toLowerCase() !== "#2563eb" ? color : "";
+  return {
+    ...DEFAULT_SETTINGS.docs,
+    ...rest,
+    templates: { ...DEFAULT_SETTINGS.docs.templates, ...(rest.templates ?? {}) },
+    colors: { quote: old, invoice: old, receipt: old, ...(rest.colors ?? {}) },
   };
 }
 

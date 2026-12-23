@@ -94,6 +94,9 @@ export type BillingDoc = {
   // 関連
   fromId?: string;
   journalIds?: string[];
+  // この帳票だけのデザイン(未設定なら帳票設定に従う)
+  tpl?: number;
+  color?: string;
   createdAt: string;
 };
 
@@ -126,7 +129,8 @@ export type Settings = {
     noteQuote: string;
     noteInvoice: string;
     noteReceipt: string;
-    color: string;
+    templates: Record<DocType, number>; // 帳票テンプレート(1〜10)
+    colors: Record<DocType, string>; // 空なら、テンプレートの標準の色
     autoJournal: boolean;
   };
   accounting: {

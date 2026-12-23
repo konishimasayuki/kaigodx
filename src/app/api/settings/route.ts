@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { settingsStore } from "@/lib/store";
+import { cleanColor, cleanTpl } from "@/lib/templates";
 import type { Settings } from "@/lib/types";
 
 // パスワードは返さない
@@ -13,7 +14,12 @@ export async function PUT(req: NextRequest) {
   const cur = await settingsStore.get();
   const next: Settings = {
     company: { ...cur.company, ...(body.company ?? {}) },
-    docs: { ...cur.docs, ...(body.docs ?? {}) },
+    docs: {
+      ...cur.docs,
+      ...(body.docs ?? {}),
+      templates: { ...cur.docs.templates, ...(body.docs?.templates ?? {}) },
+      colors: { ...cur.docs.colors, ...(body.docs?.colors ?? {}) },
+    },
     accounting: { ...cur.accounting, ...(body.accounting ?? {}) },
     login: cur.login,
   };
@@ -22,7 +28,10 @@ export async function PUT(req: NextRequest) {
   if (!["floor", "round", "ceil"].includes(next.docs.rounding)) next.docs.rounding = "floor";
   if (![10, 8, 0].includes(Number(next.docs.defaultRate))) next.docs.defaultRate = 10;
   next.docs.defaultRate = Number(next.docs.defaultRate) as 10 | 8 | 0;
-  if (!/^#[0-9a-fA-F]{6}$/.test(next.docs.color)) next.docs.color = "#2563eb";
+  for (const t of ["quote", "invoice", "receipt"] as const) {
+    next.docs.templates[t] = cleanTpl(next.docs.templates[t]) ?? 3;
+    next.docs.colors[t] = cleanColor(next.docs.colors[t]);
+  }
   const m = Number(next.accounting.fiscalStartMonth);
   next.accounting.fiscalStartMonth = m >= 1 && m <= 12 ? m : 1;
   await settingsStore.save(next);

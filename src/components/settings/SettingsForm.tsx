@@ -18,12 +18,12 @@ type Props = {
   section: "company" | "docs" | "accounting";
   title: string;
   fields: FieldDef[];
-  initial: Record<string, string | number | boolean>;
+  initial: Record<string, unknown>;
 };
 
 export default function SettingsForm({ section, title, fields, initial }: Props) {
   const router = useRouter();
-  const [values, setValues] = useState(initial);
+  const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.key, initial[f.key] as string | number | boolean])));
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -32,7 +32,10 @@ export default function SettingsForm({ section, title, fields, initial }: Props)
   async function save() {
     setSaving(true);
     setMsg(null);
-    const r = await api("/api/settings", "PUT", { [section]: values });
+    const r = await api("/api/settings", "PUT", {
+      // この画面の項目だけを送る(ほかの設定を古い値で上書きしないため)
+      [section]: Object.fromEntries(fields.map((f) => [f.key, values[f.key]])),
+    });
     setSaving(false);
     setMsg(r.ok ? { ok: true, text: "保存しました" } : { ok: false, text: r.message || "保存できませんでした" });
     router.refresh();

@@ -44,7 +44,11 @@ export default function LoginPage() {
           <div>
             <label className="block text-xs font-medium text-slate-500 mb-1">ユーザーID</label>
             <input
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
+              name="username"
+              aria-label="ユーザーID"
+              autoComplete="username"
+              autoCapitalize="none"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoFocus
@@ -54,7 +58,10 @@ export default function LoginPage() {
             <label className="block text-xs font-medium text-slate-500 mb-1">パスワード</label>
             <input
               type="password"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
+              name="password"
+              aria-label="パスワード"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -70,8 +77,6 @@ export default function LoginPage() {
             {loading ? "ログイン中..." : "ログイン"}
           </button>
         </form>
-
-        <p className="text-xs text-slate-400 text-center mt-6">初期設定: ID「a」/ パスワード「a」(設定 › ログイン設定で変更できます)</p>
       </div>
     </div>
   );

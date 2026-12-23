@@ -12,14 +12,14 @@ export default function LoginForm({ username: initialUser }: { username: string 
 
   async function save() {
     setMsg(null);
-    if (password.length < 4) return setMsg({ ok: false, text: "新しいパスワードは4文字以上にしてください" });
+    if (password.length < 8) return setMsg({ ok: false, text: "新しいパスワードは8文字以上にしてください" });
     if (password !== confirm) return setMsg({ ok: false, text: "確認用のパスワードが一致しません" });
     const r = await api("/api/auth/password", "POST", { current, username, password });
     if (r.ok) {
       setCurrent("");
       setPassword("");
       setConfirm("");
-      setMsg({ ok: true, text: "変更しました。次回から新しいIDとパスワードでログインしてください" });
+      setMsg({ ok: true, text: "変更しました。ほかの端末はログアウトになります" });
     } else setMsg({ ok: false, text: r.message || "変更できませんでした" });
   }
 
@@ -33,7 +33,7 @@ export default function LoginForm({ username: initialUser }: { username: string 
         <Field label="ユーザーID">
           <input className={inputCls} value={username} onChange={(e) => setUsername(e.target.value)} />
         </Field>
-        <Field label="新しいパスワード">
+        <Field label="新しいパスワード" hint="8文字以上。ほかで使っていないものにしてください">
           <input type="password" className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         <Field label="新しいパスワード(確認)">

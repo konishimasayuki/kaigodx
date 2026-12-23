@@ -165,8 +165,4 @@ export type Settings = {
     depositAccount: string;
     cashAccount: string;
   };
-  login: {
-    username: string;
-    password: string;
-  };
 };

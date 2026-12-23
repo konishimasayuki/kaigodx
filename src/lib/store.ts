@@ -198,7 +198,6 @@ export const DEFAULT_SETTINGS: Settings = {
     depositAccount: "普通預金",
     cashAccount: "現金",
   },
-  login: { username: "a", password: "a" },
 };
 
 // 標準の勘定科目(青色申告決算書の科目に合わせた個人事業向け)
@@ -226,7 +225,6 @@ function mergeSettings(saved: Partial<Settings> | null): Settings {
     company: { ...DEFAULT_SETTINGS.company, ...(s.company ?? {}) },
     docs: mergeDocs(s.docs),
     accounting: mergeAccounting(s.accounting),
-    login: { ...DEFAULT_SETTINGS.login, ...(s.login ?? {}) },
   };
 }
 
@@ -356,3 +354,45 @@ export async function ensureAccountsV3() {
   await accountStore.save([...list, ...add].sort((a, b) => a.code.localeCompare(b.code)));
   await setObj(KEYS2.accountsV3, true);
 }
+
+// ===== ログイン情報(設定とは別に保存し、画面やほかのAPIには渡さない) =====
+export type Auth = { username: string; salt: string; hash: string; secret: string };
+const AUTH = { user: "kaigodx:auth", tries: (ip: string) => `kaigodx:auth:tries:${ip}` };
+
+export const authStore = {
+  get: () => getObj<Auth>(AUTH.user),
+  save: (a: Auth) => setObj(AUTH.user, a),
+  // 同時にアクセスがあっても、最初の1つだけを保存する
+  create: async (a: Auth) => {
+    if (redisEnabled) await redis.set(AUTH.user, a, { nx: true });
+    else memory[AUTH.user] ??= a;
+  },
+  // 以前は設定の中にパスワードをそのまま保存していた。新しい形で保存し終えてから、設定の中の分を消す
+  getLegacy: async () => {
+    const login = (await getObj<{ login?: { username?: string; password?: string } }>(KEYS2.settings))?.login;
+    return login?.username && login.password ? { username: login.username, password: login.password } : null;
+  },
+  dropLegacy: async () => {
+    const s = await getObj<Partial<Settings> & { login?: unknown }>(KEYS2.settings);
+    if (!s || !("login" in s)) return;
+    const { login, ...rest } = s;
+    void login;
+    await setObj(KEYS2.settings, rest);
+  },
+  countTry: async (ip: string, seconds: number) => {
+    const key = AUTH.tries(ip);
+    if (redisEnabled) {
+      const n = await redis.incr(key);
+      if (n === 1) await redis.expire(key, seconds);
+      return n;
+    }
+    const cur = memory[key] as { n: number; until: number } | undefined;
+    const next = cur && cur.until > Date.now() ? { ...cur, n: cur.n + 1 } : { n: 1, until: Date.now() + seconds * 1000 };
+    memory[key] = next;
+    return next.n;
+  },
+  clearTry: async (ip: string) => {
+    if (redisEnabled) await redis.del(AUTH.tries(ip));
+    else delete memory[AUTH.tries(ip)];
+  },
+};

@@ -23,10 +23,9 @@ async function ensureTaxAccounts(a: Settings["accounting"]) {
   await accountStore.save(list.sort((x, y) => x.code.localeCompare(y.code)));
 }
 
-// パスワードは返さない
 export async function GET() {
   const s = await settingsStore.get();
-  return NextResponse.json({ ok: true, data: { ...s, login: { username: s.login.username, password: "" } } });
+  return NextResponse.json({ ok: true, data: s });
 }
 
 export async function PUT(req: NextRequest) {
@@ -42,7 +41,6 @@ export async function PUT(req: NextRequest) {
       showSeal: { ...cur.docs.showSeal, ...(body.docs?.showSeal ?? {}) },
     },
     accounting: { ...cur.accounting, ...(body.accounting ?? {}) },
-    login: cur.login,
   };
   next.docs.quoteValidDays = Math.max(0, Math.min(365, Number(next.docs.quoteValidDays) || 0));
   next.docs.invoiceDueDays = Math.max(0, Math.min(365, Number(next.docs.invoiceDueDays) || 0));
@@ -64,5 +62,5 @@ export async function PUT(req: NextRequest) {
   a.simpleType = SIMPLE[Number(a.simpleType)] ? Number(a.simpleType) : 2;
   await ensureTaxAccounts(a);
   await settingsStore.save(next);
-  return NextResponse.json({ ok: true, data: { ...next, login: { username: next.login.username, password: "" } } });
+  return NextResponse.json({ ok: true, data: next });
 }

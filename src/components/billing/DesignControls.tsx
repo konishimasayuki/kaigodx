@@ -5,10 +5,10 @@ import DocSheet from "./DocSheet";
 import { COLOR_PRESETS, TEMPLATES, tplColor } from "@/lib/templates";
 import type { BillingDoc, Settings } from "@/lib/types";
 
-type Preview = { doc: BillingDoc; company: Settings["company"]; note: string };
+type Preview = { doc: BillingDoc; company: Settings["company"]; note: string; seal?: string };
 
 // テンプレートの見本を並べて選ぶ。row=横スクロール / grid=一覧
-export function TemplateList({ doc, company, note, value, onPick, layout }: Preview & { value: number; onPick: (tpl: number) => void; layout: "row" | "grid" }) {
+export function TemplateList({ doc, company, note, seal, value, onPick, layout }: Preview & { value: number; onPick: (tpl: number) => void; layout: "row" | "grid" }) {
   return (
     <div className={layout === "row" ? "flex gap-3 overflow-x-auto pb-2" : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3"}>
       {TEMPLATES.map((t) => (
@@ -21,7 +21,7 @@ export function TemplateList({ doc, company, note, value, onPick, layout }: Prev
         >
           <span className="block border border-slate-100 pointer-events-none" aria-hidden>
             <Scaled maxH={layout === "row" ? 130 : 200}>
-              <DocSheet doc={doc} company={company} note={note} tpl={t.id} color={tplColor(t.id)} />
+              <DocSheet doc={doc} company={company} note={note} tpl={t.id} color={tplColor(t.id)} seal={seal} />
             </Scaled>
           </span>
           <span className="block mt-2 text-xs font-bold text-slate-700">
@@ -31,6 +31,25 @@ export function TemplateList({ doc, company, note, value, onPick, layout }: Prev
         </button>
       ))}
     </div>
+  );
+}
+
+export function SealToggle({ hasSeal, checked, onChange }: { hasSeal: boolean; checked: boolean; onChange: (v: boolean) => void }) {
+  if (!hasSeal)
+    return (
+      <p className="text-xs text-slate-500">
+        社印はまだ登録されていません。
+        <a href="/settings/company" className="text-brand underline">
+          事業者情報で画像を登録
+        </a>
+        すると入れられます。
+      </p>
+    );
+  return (
+    <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+      <input type="checkbox" className="h-5 w-5" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      社印を入れる
+    </label>
   );
 }
 

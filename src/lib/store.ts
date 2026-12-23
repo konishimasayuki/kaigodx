@@ -132,6 +132,7 @@ export async function ensureSeeded() {
 
 const KEYS2 = {
   settings: "kaigodx:settings",
+  seal: "kaigodx:seal",
   accounts: "kaigodx:accounts",
   docs: "kaigodx:docs",
   seq: (type: string, year: string) => `kaigodx:seq:${type}:${year}`,
@@ -180,6 +181,7 @@ export const DEFAULT_SETTINGS: Settings = {
     noteReceipt: "",
     templates: { quote: 3, invoice: 3, receipt: 3 },
     colors: { quote: "", invoice: "", receipt: "" },
+    showSeal: { quote: true, invoice: true, receipt: true },
     autoJournal: true,
   },
   accounting: {
@@ -240,12 +242,19 @@ function mergeDocs(d?: Partial<Settings["docs"]> & { color?: string }): Settings
     ...rest,
     templates: { ...DEFAULT_SETTINGS.docs.templates, ...(rest.templates ?? {}) },
     colors: { quote: old, invoice: old, receipt: old, ...(rest.colors ?? {}) },
+    showSeal: { ...DEFAULT_SETTINGS.docs.showSeal, ...(rest.showSeal ?? {}) },
   };
 }
 
 export const settingsStore = {
   get: async () => mergeSettings(await getObj<Partial<Settings>>(KEYS2.settings)),
   save: (v: Settings) => setObj(KEYS2.settings, v),
+};
+
+// 社印の画像(背景透明のPNG)。重いので設定とは別に保存し、使う画面だけで読む
+export const sealStore = {
+  get: async () => (await getObj<string>(KEYS2.seal)) || "",
+  save: (dataUrl: string) => setObj(KEYS2.seal, dataUrl),
 };
 
 export const accountStore = {

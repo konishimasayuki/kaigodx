@@ -25,6 +25,10 @@
 .pd-to-addr { margin-top: 6px; font-size: 12px; }
 .pd-lead { margin-top: 14px; }
 .pd-from { width: 270px; flex: none; font-size: 12px; text-align: right; }
+/* 社印は文字の後ろに敷く(重なっても文字が読める) */
+.pd-from { position: relative; isolation: isolate; }
+.pd-seal { position: absolute; z-index: -1; right: 0; top: 0; width: 82px; height: 82px; max-width: none; object-fit: contain; }
+.pd-t10 .pd-seal { width: 70px; height: 70px; }
 .pd-from-name { font-size: 15px; font-weight: 700; }
 .pd-subject { margin-bottom: 10px; font-size: 14px; }
 .pd-grand { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 430px; border: 2px solid var(--pd-c); padding: 9px 16px; margin-bottom: 20px; font-size: 14px; font-weight: 700; white-space: nowrap; }
@@ -45,6 +49,10 @@
 .pd-proviso { font-size: 16px; border-bottom: 1px solid #999; padding: 0 4px 6px; margin-bottom: 14px; }
 .pd-proviso span { margin-right: 18px; }
 .pd-received { font-size: 14px; margin-bottom: 26px; }
+
+/* 社印があるときは文字を左へ寄せ、行の端だけが印影にかかるようにする */
+.pd-from:has(.pd-seal) { width: 330px; min-height: 86px; padding-right: 66px; }
+.pd-t10 .pd-from:has(.pd-seal) { min-height: 72px; padding-right: 56px; }
 
 /* 2 シンプル */
 .pd-t2 .pd-top { grid-template-columns: 1fr auto; }

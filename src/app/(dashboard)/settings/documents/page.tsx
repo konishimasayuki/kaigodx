@@ -1,14 +1,14 @@
-import { settingsStore } from "@/lib/store";
+import { sealStore, settingsStore } from "@/lib/store";
 import { PageTitle } from "@/components/ui";
 import TemplateSettings from "@/components/settings/TemplateSettings";
 import SettingsForm from "@/components/settings/SettingsForm";
 
 export default async function Page() {
-  const s = await settingsStore.get();
+  const [s, seal] = await Promise.all([settingsStore.get(), sealStore.get()]);
   return (
     <div>
       <PageTitle title="帳票設定" subtitle="見積書・請求書・領収書のテンプレート・番号・期限・税計算・備考" />
-      <TemplateSettings docs={s.docs} company={s.company} />
+      <TemplateSettings docs={s.docs} company={s.company} seal={seal} />
       <SettingsForm
         section="docs"
         title="番号と期限"

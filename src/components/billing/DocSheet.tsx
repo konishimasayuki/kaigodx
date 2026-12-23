@@ -13,10 +13,11 @@ type Props = {
   note: string;
   tpl: number;
   color: string;
+  seal?: string; // 社印の画像。入れないときは空
 };
 
 // 帳票の用紙(A4・幅794px固定)。印刷画面にも、テンプレート選択の見本にも使う
-export default function DocSheet({ doc, company: c, note, tpl, color }: Props) {
+export default function DocSheet({ doc, company: c, note, tpl, color, seal }: Props) {
   const receipt = doc.type === "receipt";
   const notes = [doc.note, note].filter(Boolean).join("\n");
   return (
@@ -50,6 +51,8 @@ export default function DocSheet({ doc, company: c, note, tpl, color }: Props) {
           {!receipt && <p className="pd-lead">下記のとおり{doc.type === "quote" ? "お見積り" : "ご請求"}申し上げます。</p>}
         </div>
         <div className="pd-from">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {seal && <img className="pd-seal" src={seal} alt="社印" />}
           <p className="pd-from-name">{c.name}</p>
           {c.owner && <p>{c.owner}</p>}
           {c.zip && <p>〒{c.zip}</p>}

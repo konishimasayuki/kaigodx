@@ -19,6 +19,7 @@ export async function PUT(req: NextRequest) {
       ...(body.docs ?? {}),
       templates: { ...cur.docs.templates, ...(body.docs?.templates ?? {}) },
       colors: { ...cur.docs.colors, ...(body.docs?.colors ?? {}) },
+      showSeal: { ...cur.docs.showSeal, ...(body.docs?.showSeal ?? {}) },
     },
     accounting: { ...cur.accounting, ...(body.accounting ?? {}) },
     login: cur.login,
@@ -31,6 +32,7 @@ export async function PUT(req: NextRequest) {
   for (const t of ["quote", "invoice", "receipt"] as const) {
     next.docs.templates[t] = cleanTpl(next.docs.templates[t]) ?? 3;
     next.docs.colors[t] = cleanColor(next.docs.colors[t]);
+    next.docs.showSeal[t] = next.docs.showSeal[t] !== false;
   }
   const m = Number(next.accounting.fiscalStartMonth);
   next.accounting.fiscalStartMonth = m >= 1 && m <= 12 ? m : 1;

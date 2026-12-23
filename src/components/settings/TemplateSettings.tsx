@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card, api } from "@/components/ui";
 import Scaled from "@/components/billing/Scaled";
 import DocSheet from "@/components/billing/DocSheet";
-import { ColorPicker, TemplateList } from "@/components/billing/DesignControls";
+import { ColorPicker, SealToggle, TemplateList } from "@/components/billing/DesignControls";
 import { DOC_LABEL, tplColor } from "@/lib/templates";
 import { calcDoc } from "@/lib/tax";
 import type { BillingDoc, DocType, Settings } from "@/lib/types";
@@ -40,24 +40,27 @@ function sample(type: DocType): BillingDoc {
   };
 }
 
-export default function TemplateSettings({ docs, company }: { docs: Settings["docs"]; company: Settings["company"] }) {
+export default function TemplateSettings({ docs, company, seal }: { docs: Settings["docs"]; company: Settings["company"]; seal: string }) {
   const router = useRouter();
   const [type, setType] = useState<DocType>("invoice");
   const [templates, setTemplates] = useState(docs.templates);
   const [colors, setColors] = useState(docs.colors);
+  const [showSeal, setShowSeal] = useState(docs.showSeal);
   const [msg, setMsg] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // 選んだらそのまま保存
-  function update(tpl: number, color: string) {
+  function update(tpl: number, color: string, withSeal = showSeal[type]) {
     const t = { ...templates, [type]: tpl };
     const c = { ...colors, [type]: color };
     setTemplates(t);
     setColors(c);
+    const s = { ...showSeal, [type]: withSeal };
+    setShowSeal(s);
     setMsg("保存中...");
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
-      const r = await api("/api/settings", "PUT", { docs: { templates: t, colors: c } });
+      const r = await api("/api/settings", "PUT", { docs: { templates: t, colors: c, showSeal: s } });
       setMsg(r.ok ? "保存しました" : r.message || "保存できませんでした");
       router.refresh();
     }, 400);
@@ -66,6 +69,7 @@ export default function TemplateSettings({ docs, company }: { docs: Settings["do
   const doc = sample(type);
   const note = { quote: docs.noteQuote, invoice: docs.noteInvoice, receipt: docs.noteReceipt }[type];
   const tpl = templates[type];
+  const shownSeal = showSeal[type] ? seal : "";
 
   return (
     <Card className="p-5 mb-6">
@@ -88,13 +92,15 @@ export default function TemplateSettings({ docs, company }: { docs: Settings["do
           </button>
         ))}
       </div>
-      <TemplateList layout="grid" doc={doc} company={company} note={note} value={tpl} onPick={(id) => update(id, "")} />
+      <TemplateList layout="grid" doc={doc} company={company} note={note} seal={shownSeal} value={tpl} onPick={(id) => update(id, "")} />
       <p className="text-xs font-medium text-slate-500 mt-5 mb-2">{DOC_LABEL[type]}の色</p>
       <ColorPicker tpl={tpl} value={colors[type]} onPick={(c) => update(tpl, c)} />
+      <p className="text-xs font-medium text-slate-500 mt-5 mb-2">{DOC_LABEL[type]}の社印</p>
+      <SealToggle hasSeal={Boolean(seal)} checked={showSeal[type]} onChange={(v) => update(tpl, colors[type], v)} />
       <p className="text-xs font-medium text-slate-500 mt-5 mb-2">{DOC_LABEL[type]}のプレビュー</p>
       <div className="max-w-[560px] border border-slate-200">
         <Scaled>
-          <DocSheet doc={doc} company={company} note={note} tpl={tpl} color={colors[type] || tplColor(tpl)} />
+          <DocSheet doc={doc} company={company} note={note} tpl={tpl} color={colors[type] || tplColor(tpl)} seal={shownSeal} />
         </Scaled>
       </div>
     </Card>

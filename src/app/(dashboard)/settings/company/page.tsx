@@ -1,9 +1,10 @@
-import { settingsStore } from "@/lib/store";
+import { sealStore, settingsStore } from "@/lib/store";
 import { PageTitle } from "@/components/ui";
+import SealUploader from "@/components/settings/SealUploader";
 import SettingsForm from "@/components/settings/SettingsForm";
 
 export default async function Page() {
-  const s = await settingsStore.get();
+  const [s, seal] = await Promise.all([settingsStore.get(), sealStore.get()]);
   return (
     <div>
       <PageTitle title="事業者情報" subtitle="見積書・請求書・領収書の発行元として印字されます" />
@@ -22,6 +23,7 @@ export default async function Page() {
           { key: "bankInfo", label: "振込先(請求書に印字)", type: "textarea", placeholder: "例: 〇〇銀行 〇〇支店 普通 1234567 コウプラス オオヤブチカ" },
         ]}
       />
+      <SealUploader saved={seal} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AcctInput, { acctLabel, resolveAcct } from "./AcctInput";
@@ -15,6 +15,7 @@ type Cell = { txt: string; amt: string; sub: string; tax?: TaxCat | "OUT"; taxAm
 type Row = { debit: Cell; credit: Cell };
 const cell = (): Cell => ({ txt: "", amt: "", sub: "" });
 const blank = (): Row => ({ debit: cell(), credit: cell() });
+const noop = () => () => {};
 const SIDES: Side[] = ["debit", "credit"];
 const NAME = { debit: "借方", credit: "貸方" };
 
@@ -22,6 +23,8 @@ const NAME = { debit: "借方", credit: "貸方" };
 export default function Entry({ b, entry }: { b: Books; entry?: JournalEntry }) {
   const router = useRouter();
   const on = taxOn(b.acct);
+  // 画面の準備が終わる前に打った文字が消えないよう、終わるまで入力欄を止めておく
+  const ready = useSyncExternalStore(noop, () => true, () => false);
   const [date, setDate] = useState(entry?.date ?? b.today);
   const [memo, setMemo] = useState(entry?.memo ?? "");
   const [rows, setRows] = useState<Row[]>(() => {
@@ -97,7 +100,7 @@ export default function Entry({ b, entry }: { b: Books; entry?: JournalEntry }) 
     return (
       <div className="ye-side" key={s}>
         <AcctInput
-          key={`${round}`}
+          key={`${round}${ready}`}
           id={`e${i}-${s}`}
           label={`${i + 1}行目の${NAME[s]}科目`}
           placeholder={`${NAME[s]}の科目`}
@@ -144,6 +147,7 @@ export default function Entry({ b, entry }: { b: Books; entry?: JournalEntry }) 
           save();
         }}
       >
+        <fieldset className="yz" disabled={!ready}>
         <div className="yz-bar">
           <label className="yz-sel">
             <span>日付</span>
@@ -189,6 +193,7 @@ export default function Entry({ b, entry }: { b: Books; entry?: JournalEntry }) 
             仕訳日記帳へ
           </Link>
         </div>
+        </fieldset>
       </form>
       {done.length > 0 && (
         <div className="ye-done">

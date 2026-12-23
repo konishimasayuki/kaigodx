@@ -161,12 +161,12 @@ export function Modal({
   );
 }
 
-export async function api<T = unknown>(url: string, method: string, body?: unknown): Promise<{ ok: boolean; data?: T; message?: string }> {
+export async function api<T = unknown>(url: string, method: string, body?: unknown): Promise<{ ok: boolean; data?: T; message?: string; error?: string; missing?: string[] }> {
   const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
-  return { ok: res.ok && json.ok !== false, data: json.data, message: json.message };
+  return { ok: res.ok && json.ok !== false, data: json.data, message: json.message, error: json.error, missing: json.missing };
 }

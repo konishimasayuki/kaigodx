@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { docStore, settingsStore } from "@/lib/store";
-import { addJournals, findDoc } from "@/lib/billing";
+import { simpleLines } from "@/lib/books";
+import { addJournals, findDoc, newJournal } from "@/lib/billing";
 import { todayJST } from "@/lib/tax";
 
 // 請求書に入金を記録する(入金仕訳: 普通預金 or 現金 / 売掛金)
@@ -20,16 +21,7 @@ export async function POST(req: NextRequest) {
 
   if (s.docs.autoJournal) {
     const debit = pay.method === "現金" ? s.accounting.cashAccount : s.accounting.depositAccount;
-    const j = {
-      id: `j${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
-      date: pay.date,
-      debitAccount: debit,
-      creditAccount: s.accounting.receivableAccount,
-      amount: amt,
-      memo: `入金 ${doc.customerName} ${doc.no}`,
-      docId: doc.id,
-      createdAt: new Date().toISOString(),
-    };
+    const j = newJournal(pay.date, simpleLines(debit, s.accounting.receivableAccount, amt), `入金 ${doc.customerName} ${doc.no}`, doc.id);
     await addJournals([j]);
     journalIds.push(j.id);
   }

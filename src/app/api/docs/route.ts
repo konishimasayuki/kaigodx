@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { docStore, journalStore, settingsStore } from "@/lib/store";
-import { applyInput, createDoc, findDoc, removeJournals, type DocInput } from "@/lib/billing";
+import { applyInput, createDoc, findDoc, removeJournals, salesLines, type DocInput } from "@/lib/billing";
 import type { DocType } from "@/lib/types";
 
 const TYPES: DocType[] = ["quote", "invoice", "receipt"];
@@ -31,14 +31,12 @@ export async function PUT(req: NextRequest) {
   if (updated.journalIds?.length) {
     const ids = new Set(updated.journalIds);
     const journals = await journalStore.list();
-    const cash = s.accounting.cashAccount;
-    const deposit = s.accounting.depositAccount;
+    // 金額・税率・支払方法が変わったときだけ、科目と金額を作り直す(手で直した科目を消さないため)
+    const same = JSON.stringify([doc.groups, doc.method]) === JSON.stringify([updated.groups, updated.method]);
     await journalStore.save(
       journals.map((j) => {
-        if (!ids.has(j.id) || j.creditAccount !== s.accounting.salesAccount) return j;
-        // 単独の領収書は支払方法の変更も反映
-        const debitAccount = updated.type === "receipt" ? (updated.method === "現金" ? cash : deposit) : j.debitAccount;
-        return { ...j, debitAccount, amount: updated.total, date: updated.issueDate, memo: `${updated.customerName} ${updated.no}` };
+        if (!ids.has(j.id) || !j.lines.some((l) => l.side === "credit" && l.account === s.accounting.salesAccount)) return j;
+        return { ...j, date: updated.issueDate, memo: `${updated.customerName} ${updated.no}`, lines: same || updated.total <= 0 ? j.lines : salesLines(updated, s) };
       })
     );
   }

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./doc-sheet.css";
+@import "./books.css";
 
 :root {
   --background: #ffffff;

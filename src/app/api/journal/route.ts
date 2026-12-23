@@ -1,14 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { journalStore } from "@/lib/store";
+import { accountStore, journalStore, settingsStore } from "@/lib/store";
+import { cleanLines, fail, pastTerm, validDate } from "@/lib/journalServer";
 import type { JournalEntry } from "@/lib/types";
 
-type Body = { id?: string; date: string; debitAccount: string; creditAccount: string; amount: number; memo: string };
-
-function check(b: Body) {
-  if (!b.date || !b.debitAccount || !b.creditAccount || !Number(b.amount)) return "日付・借方・貸方・金額を入力してください";
-  if (b.debitAccount === b.creditAccount) return "借方と貸方に同じ科目は使えません";
-  return "";
-}
+type Body = { id?: string; date?: string; memo?: string; lines?: unknown; ackPast?: boolean };
 
 export async function GET() {
   return NextResponse.json({ ok: true, data: await journalStore.list() });
@@ -16,40 +11,47 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const body = (await req.json()) as Body;
-  const err = check(body);
-  if (err) return NextResponse.json({ ok: false, message: err }, { status: 400 });
-  const entries = await journalStore.list();
-  const newEntry: JournalEntry = {
-    id: `j${Date.now()}`,
+  if (!validDate(body.date)) return fail("日付を正しく入力してください");
+  const [list, accounts, s] = await Promise.all([journalStore.list(), accountStore.list(), settingsStore.get()]);
+  const lines = cleanLines(body.lines, accounts);
+  if (typeof lines === "string") return fail(lines);
+  const stop = pastTerm([body.date], s.accounting, body.ackPast);
+  if (stop) return stop;
+  const entry: JournalEntry = {
+    id: `j${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
+    no: Math.max(0, ...list.map((j) => j.no)) + 1,
     date: body.date,
-    debitAccount: body.debitAccount,
-    creditAccount: body.creditAccount,
-    amount: Math.round(Number(body.amount)),
-    memo: String(body.memo || "").slice(0, 200),
+    memo: String(body.memo ?? "").slice(0, 200),
+    lines,
     createdAt: new Date().toISOString(),
   };
-  await journalStore.save([newEntry, ...entries]);
-  return NextResponse.json({ ok: true, entry: newEntry });
+  await journalStore.save([entry, ...list]);
+  return NextResponse.json({ ok: true, data: entry });
 }
 
 export async function PUT(req: NextRequest) {
   const body = (await req.json()) as Body;
-  const err = check(body);
-  if (err) return NextResponse.json({ ok: false, message: err }, { status: 400 });
-  const entries = await journalStore.list();
-  if (!entries.some((e) => e.id === body.id)) return NextResponse.json({ ok: false, message: "仕訳が見つかりません" }, { status: 404 });
-  const next = entries.map((e) =>
-    e.id === body.id
-      ? { ...e, date: body.date, debitAccount: body.debitAccount, creditAccount: body.creditAccount, amount: Math.round(Number(body.amount)), memo: String(body.memo || "").slice(0, 200) }
-      : e
-  );
-  await journalStore.save(next);
-  return NextResponse.json({ ok: true });
+  if (!validDate(body.date)) return fail("日付を正しく入力してください");
+  const date = body.date;
+  const [list, accounts, s] = await Promise.all([journalStore.list(), accountStore.list(), settingsStore.get()]);
+  const cur = list.find((j) => j.id === body.id);
+  if (!cur) return fail("仕訳が見つかりません", 404);
+  const lines = cleanLines(body.lines, accounts);
+  if (typeof lines === "string") return fail(lines);
+  const stop = pastTerm([cur.date, date], s.accounting, body.ackPast);
+  if (stop) return stop;
+  const next = { ...cur, date, memo: String(body.memo ?? "").slice(0, 200), lines };
+  await journalStore.save(list.map((j) => (j.id === cur.id ? next : j)));
+  return NextResponse.json({ ok: true, data: next });
 }
 
 export async function DELETE(req: NextRequest) {
-  const { id } = (await req.json()) as { id: string };
-  const entries = await journalStore.list();
-  await journalStore.save(entries.filter((e) => e.id !== id));
+  const { id, ackPast } = (await req.json()) as Body;
+  const [list, s] = await Promise.all([journalStore.list(), settingsStore.get()]);
+  const cur = list.find((j) => j.id === id);
+  if (!cur) return fail("仕訳が見つかりません", 404);
+  const stop = pastTerm([cur.date], s.accounting, ackPast);
+  if (stop) return stop;
+  await journalStore.save(list.filter((j) => j.id !== id));
   return NextResponse.json({ ok: true });
 }

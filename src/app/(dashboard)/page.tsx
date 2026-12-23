@@ -1,5 +1,9 @@
 import { productStore, journalStore, consultationStore } from "@/lib/store";
+import { totalOf } from "@/lib/books";
+import type { JournalEntry, Side } from "@/lib/types";
 import { PageTitle, Card, StatCard, Table, Badge } from "@/components/ui";
+
+const names = (j: JournalEntry, side: Side) => j.lines.filter((l) => l.side === side && !l.taxLine).map((l) => l.account).join("・");
 
 export default async function DashboardPage() {
   const [products, journal, consultations] = await Promise.all([
@@ -11,8 +15,9 @@ export default async function DashboardPage() {
   const totalStock = products.reduce((sum, p) => sum + p.stock, 0);
   const lowStock = products.filter((p) => p.stock <= 10);
   const sales = journal
-    .filter((j) => j.creditAccount === "売上高")
-    .reduce((sum, j) => sum + j.amount, 0);
+    .flatMap((j) => j.lines)
+    .filter((l) => l.account === "売上高")
+    .reduce((sum, l) => sum + (l.side === "credit" ? l.amount : -l.amount), 0);
   const upcoming = consultations.filter((c) => c.status === "予約済");
 
   return (
@@ -78,12 +83,12 @@ export default async function DashboardPage() {
           <h2 className="text-sm font-bold text-slate-700">直近の仕訳</h2>
         </div>
         <Table headers={["日付", "借方", "貸方", "金額", "摘要"]}>
-          {journal.map((j) => (
+          {journal.slice(0, 10).map((j) => (
             <tr key={j.id}>
               <td className="px-4 py-2.5 whitespace-nowrap">{j.date}</td>
-              <td className="px-4 py-2.5">{j.debitAccount}</td>
-              <td className="px-4 py-2.5">{j.creditAccount}</td>
-              <td className="px-4 py-2.5">¥{j.amount.toLocaleString()}</td>
+              <td className="px-4 py-2.5">{names(j, "debit")}</td>
+              <td className="px-4 py-2.5">{names(j, "credit")}</td>
+              <td className="px-4 py-2.5">¥{totalOf(j).toLocaleString()}</td>
               <td className="px-4 py-2.5 text-slate-500">{j.memo}</td>
             </tr>
           ))}

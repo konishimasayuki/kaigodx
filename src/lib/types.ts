@@ -9,13 +9,28 @@ export type Product = {
   createdAt: string;
 };
 
+// 税区分: S=売上 P=仕入・経費 / 10・8(軽減)・N(非課税)
+export type TaxCat = "S10" | "S8" | "SN" | "P10" | "P8" | "PN";
+export type Side = "debit" | "credit";
+
+export type JournalLine = {
+  side: Side;
+  account: string; // 勘定科目名
+  sub?: string; // 補助科目
+  amount: number;
+  tax?: TaxCat;
+  taxAmount?: number;
+  split?: boolean; // 税抜経理で、税額を仮払・仮受消費税の行に分けた(amountは税抜)
+  taxLine?: boolean; // 分けた税額の行(仮払・仮受消費税)
+};
+
+// 仕訳(1件に借方・貸方が何行あってもよい)
 export type JournalEntry = {
   id: string;
+  no: number; // 伝票No
   date: string; // YYYY-MM-DD
-  debitAccount: string;
-  creditAccount: string;
-  amount: number;
   memo: string;
+  lines: JournalLine[];
   docId?: string; // 帳票から自動作成した仕訳
   createdAt: string;
 };
@@ -106,6 +121,9 @@ export type Account = {
   code: string;
   name: string;
   category: "資産" | "負債" | "純資産" | "収益" | "費用";
+  section: string; // 決算書の見出し(流動資産・販売管理費など)
+  hidden?: boolean; // 使用しない(仕訳入力の候補に出さない)
+  subs?: string[]; // 補助科目
 };
 
 export type Settings = {
@@ -137,7 +155,11 @@ export type Settings = {
   };
   accounting: {
     fiscalStartMonth: number; // 1〜12
-    taxpayer: "免税" | "課税";
+    entity: "個人" | "法人"; // 個人は年が変わると事業主貸・事業主借・所得を元入金にまとめる
+    firstFy: number; // 第1期の年度(0なら「第◯期」を表示しない)
+    taxMode: "exempt" | "simple" | "standard"; // 免税・簡易課税・本則課税
+    taxMethod: "included" | "excluded"; // 税込経理・税抜経理
+    simpleType: number; // 簡易課税の事業区分 1〜6
     salesAccount: string;
     receivableAccount: string;
     depositAccount: string;

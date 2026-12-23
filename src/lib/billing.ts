@@ -1,6 +1,7 @@
 import { docStore, journalStore, settingsStore } from "./store";
 import { calcDoc, todayJST, addDays, type ItemInput } from "./tax";
-import type { BillingDoc, DocType, JournalEntry, Settings } from "./types";
+import { buildLines, taxOn } from "./journalTax";
+import type { BillingDoc, DocType, JournalEntry, JournalLine, Settings } from "./types";
 
 export const DOC_LABEL: Record<DocType, string> = { quote: "見積書", invoice: "請求書", receipt: "領収書" };
 export const STATUSES: Record<DocType, string[]> = {
@@ -27,23 +28,17 @@ export function applyInput(cur: BillingDoc, body: DocInput, settings: Settings):
   return doc;
 }
 
-function newJournal(date: string, debit: string, credit: string, amount: number, memo: string, docId: string): JournalEntry {
-  return {
-    id: `j${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
-    date,
-    debitAccount: debit,
-    creditAccount: credit,
-    amount,
-    memo,
-    docId,
-    createdAt: new Date().toISOString(),
-  };
+// 帳票から作る仕訳。伝票Noは addJournals で振る
+export type NewJournal = Omit<JournalEntry, "no">;
+export function newJournal(date: string, lines: JournalLine[], memo: string, docId: string): NewJournal {
+  return { id: `j${Date.now()}${Math.random().toString(36).slice(2, 6)}`, date, lines, memo, docId, createdAt: new Date().toISOString() };
 }
 
-export async function addJournals(entries: JournalEntry[]) {
+export async function addJournals(entries: NewJournal[]) {
   if (!entries.length) return;
   const list = await journalStore.list();
-  await journalStore.save([...entries, ...list]);
+  let no = Math.max(0, ...list.map((j) => j.no));
+  await journalStore.save([...entries.map((e) => ({ ...e, no: ++no })), ...list]);
 }
 
 export async function removeJournals(ids: string[]) {
@@ -53,16 +48,20 @@ export async function removeJournals(ids: string[]) {
   await journalStore.save(list.filter((j) => !set.has(j.id)));
 }
 
-// 帳票の売上仕訳を作成(請求書:売掛金/売上高、単独の領収書:現金or普通預金/売上高)
-export function salesJournalFor(doc: BillingDoc, s: Settings): JournalEntry | null {
-  if (!s.docs.autoJournal || doc.total <= 0) return null;
+// 売上仕訳の行(請求書:売掛金/売上高、単独の領収書:現金or普通預金/売上高)。課税事業者は税率ごとに売上を分ける
+export function salesLines(doc: BillingDoc, s: Settings): JournalLine[] {
   const a = s.accounting;
-  if (doc.type === "invoice") return newJournal(doc.issueDate, a.receivableAccount, a.salesAccount, doc.total, `${doc.customerName} ${doc.no}`, doc.id);
-  if (doc.type === "receipt" && !doc.fromId) {
-    const debit = doc.method === "現金" ? a.cashAccount : a.depositAccount;
-    return newJournal(doc.issueDate, debit, a.salesAccount, doc.total, `${doc.customerName} ${doc.no}`, doc.id);
-  }
-  return null;
+  const debit = doc.type === "invoice" ? a.receivableAccount : doc.method === "現金" ? a.cashAccount : a.depositAccount;
+  const sales = taxOn(a)
+    ? doc.groups.filter((g) => g.base + g.tax > 0).map((g) => ({ side: "credit" as const, account: a.salesAccount, amount: g.base + g.tax, tax: g.rate === 0 ? ("SN" as const) : (`S${g.rate}` as "S10" | "S8"), taxAmount: g.tax }))
+    : [{ side: "credit" as const, account: a.salesAccount, amount: doc.total }];
+  return [{ side: "debit", account: debit, amount: doc.total }, ...buildLines(sales, a)];
+}
+
+export function salesJournalFor(doc: BillingDoc, s: Settings): NewJournal | null {
+  if (!s.docs.autoJournal || doc.total <= 0) return null;
+  if (doc.type !== "invoice" && !(doc.type === "receipt" && !doc.fromId)) return null;
+  return newJournal(doc.issueDate, salesLines(doc, s), `${doc.customerName} ${doc.no}`, doc.id);
 }
 
 export async function createDoc(type: DocType, body: DocInput, extra: Partial<BillingDoc> = {}) {

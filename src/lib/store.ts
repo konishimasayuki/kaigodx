@@ -1,6 +1,7 @@
 import { redis, redisEnabled } from "./redis";
 import type { Product, JournalEntry, StockMovement, Consultation, Order, Settings, Account, BillingDoc } from "./types";
 import { calcDoc } from "./tax";
+import { fillAccount, normalizeJournals, simpleLines, type StoredAccount, type StoredJournal } from "./books";
 
 const KEYS = {
   products: "kaigodx:products",
@@ -39,7 +40,7 @@ export const productStore = {
 };
 
 export const journalStore = {
-  list: () => getList<JournalEntry>(KEYS.journal),
+  list: async () => normalizeJournals(await getList<StoredJournal>(KEYS.journal)),
   save: (items: JournalEntry[]) => setList(KEYS.journal, items),
 };
 
@@ -101,9 +102,9 @@ export async function ensureSeeded() {
   ];
 
   const journal: JournalEntry[] = [
-    { id: "j1", date: now.slice(0, 10), debitAccount: "現金", creditAccount: "売上高", amount: 16500, memo: "EC売上(食事エプロン他)", createdAt: now },
-    { id: "j2", date: now.slice(0, 10), debitAccount: "仕入高", creditAccount: "買掛金", amount: 84000, memo: "とろみ調整食品 仕入", createdAt: now },
-    { id: "j3", date: now.slice(0, 10), debitAccount: "支払手数料", creditAccount: "現金", amount: 594, memo: "Stripe決済手数料", createdAt: now },
+    { id: "j1", no: 1, date: now.slice(0, 10), lines: simpleLines("現金", "売上高", 16500), memo: "EC売上(食事エプロン他)", createdAt: now },
+    { id: "j2", no: 2, date: now.slice(0, 10), lines: simpleLines("仕入高", "買掛金", 84000), memo: "とろみ調整食品 仕入", createdAt: now },
+    { id: "j3", no: 3, date: now.slice(0, 10), lines: simpleLines("支払手数料", "現金", 594), memo: "Stripe決済手数料", createdAt: now },
   ];
 
   const consultations: Consultation[] = [
@@ -137,6 +138,7 @@ const KEYS2 = {
   docs: "kaigodx:docs",
   seq: (type: string, year: string) => `kaigodx:seq:${type}:${year}`,
   seededV2: "kaigodx:seeded:v2",
+  accountsV3: "kaigodx:accounts:v3",
 };
 
 async function getObj<T>(key: string): Promise<T | null> {
@@ -186,7 +188,11 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   accounting: {
     fiscalStartMonth: 1,
-    taxpayer: "免税",
+    entity: "個人",
+    firstFy: 2026,
+    taxMode: "exempt",
+    taxMethod: "included",
+    simpleType: 2,
     salesAccount: "売上高",
     receivableAccount: "売掛金",
     depositAccount: "普通預金",
@@ -195,42 +201,39 @@ export const DEFAULT_SETTINGS: Settings = {
   login: { username: "a", password: "a" },
 };
 
-export const DEFAULT_ACCOUNTS: Account[] = [
-  { code: "100", name: "現金", category: "資産" },
-  { code: "110", name: "普通預金", category: "資産" },
-  { code: "120", name: "売掛金", category: "資産" },
-  { code: "130", name: "商品", category: "資産" },
-  { code: "140", name: "前払金", category: "資産" },
-  { code: "150", name: "事業主貸", category: "資産" },
-  { code: "200", name: "買掛金", category: "負債" },
-  { code: "210", name: "未払金", category: "負債" },
-  { code: "220", name: "預り金", category: "負債" },
-  { code: "230", name: "借入金", category: "負債" },
-  { code: "300", name: "元入金", category: "純資産" },
-  { code: "310", name: "事業主借", category: "純資産" },
-  { code: "400", name: "売上高", category: "収益" },
-  { code: "410", name: "雑収入", category: "収益" },
-  { code: "500", name: "仕入高", category: "費用" },
-  { code: "510", name: "荷造運賃", category: "費用" },
-  { code: "520", name: "支払手数料", category: "費用" },
-  { code: "530", name: "広告宣伝費", category: "費用" },
-  { code: "540", name: "通信費", category: "費用" },
-  { code: "550", name: "消耗品費", category: "費用" },
-  { code: "560", name: "地代家賃", category: "費用" },
-  { code: "570", name: "水道光熱費", category: "費用" },
-  { code: "580", name: "旅費交通費", category: "費用" },
-  { code: "590", name: "外注工賃", category: "費用" },
-  { code: "600", name: "雑費", category: "費用" },
-];
+// 標準の勘定科目(青色申告決算書の科目に合わせた個人事業向け)
+export const DEFAULT_ACCOUNTS: Account[] = (
+  [
+    ["100", "現金", "資産"], ["110", "普通預金", "資産"], ["120", "売掛金", "資産"], ["125", "受取手形", "資産"],
+    ["130", "商品", "資産"], ["140", "前払金", "資産"], ["145", "前払費用", "資産"], ["147", "未収入金", "資産"],
+    ["170", "建物", "資産"], ["172", "車両運搬具", "資産"], ["174", "工具器具備品", "資産"], ["176", "敷金", "資産"],
+    ["150", "事業主貸", "資産"],
+    ["200", "買掛金", "負債"], ["210", "未払金", "負債"], ["215", "未払費用", "負債"], ["220", "預り金", "負債"], ["225", "前受金", "負債"],
+    ["230", "借入金", "負債"], ["240", "長期借入金", "負債"],
+    ["300", "元入金", "純資産"], ["310", "事業主借", "純資産"],
+    ["400", "売上高", "収益"], ["410", "雑収入", "収益"], ["420", "受取利息", "収益"],
+    ["500", "仕入高", "費用"], ["505", "租税公課", "費用"], ["510", "荷造運賃", "費用"], ["520", "支払手数料", "費用"], ["530", "広告宣伝費", "費用"],
+    ["535", "接待交際費", "費用"], ["540", "通信費", "費用"], ["545", "損害保険料", "費用"], ["547", "修繕費", "費用"], ["550", "消耗品費", "費用"],
+    ["555", "減価償却費", "費用"], ["557", "給料賃金", "費用"], ["558", "福利厚生費", "費用"], ["560", "地代家賃", "費用"], ["570", "水道光熱費", "費用"],
+    ["575", "会議費", "費用"], ["580", "旅費交通費", "費用"], ["585", "新聞図書費", "費用"], ["590", "外注工賃", "費用"], ["600", "雑費", "費用"],
+    ["610", "利子割引料", "費用"],
+  ] as [string, string, Account["category"]][]
+).map(([code, name, category]) => fillAccount({ code, name, category }));
 
 function mergeSettings(saved: Partial<Settings> | null): Settings {
   const s = saved ?? {};
   return {
     company: { ...DEFAULT_SETTINGS.company, ...(s.company ?? {}) },
     docs: mergeDocs(s.docs),
-    accounting: { ...DEFAULT_SETTINGS.accounting, ...(s.accounting ?? {}) },
+    accounting: mergeAccounting(s.accounting),
     login: { ...DEFAULT_SETTINGS.login, ...(s.login ?? {}) },
   };
+}
+
+// 旧バージョンの課税区分(免税/課税)は、消費税の計算方法に置き換える
+function mergeAccounting(a?: Partial<Settings["accounting"]> & { taxpayer?: string }): Settings["accounting"] {
+  const { taxpayer, ...rest } = a ?? {};
+  return { ...DEFAULT_SETTINGS.accounting, ...(taxpayer === "課税" ? { taxMode: "standard" as const } : {}), ...rest };
 }
 
 // 旧バージョンの「帳票の色」(1色だけ)は、変更されていれば3帳票の色として引き継ぐ
@@ -259,8 +262,8 @@ export const sealStore = {
 
 export const accountStore = {
   list: async () => {
-    const list = await getList<Account>(KEYS2.accounts);
-    return list.length ? list : DEFAULT_ACCOUNTS;
+    const list = await getList<StoredAccount>(KEYS2.accounts);
+    return list.length ? list.map(fillAccount) : DEFAULT_ACCOUNTS;
   },
   save: (items: Account[]) => setList(KEYS2.accounts, items),
 };
@@ -324,15 +327,32 @@ export async function ensureSeededV2() {
     },
   ];
   // デモ帳票の売上仕訳(請求書:売掛金/売上高、領収書:現金/売上高)
+  const journals = await journalStore.list();
+  const maxNo = Math.max(0, ...journals.map((j) => j.no));
   const inv = docs[1];
   const rec = docs[2];
-  const jInv: JournalEntry = { id: "j-d-inv-1", date: today, debitAccount: "売掛金", creditAccount: "売上高", amount: inv.total, memo: `${inv.customerName} ${inv.no}`, docId: inv.id, createdAt: now };
-  const jRec: JournalEntry = { id: "j-d-rec-1", date: today, debitAccount: "現金", creditAccount: "売上高", amount: rec.total, memo: `${rec.customerName} ${rec.no}`, docId: rec.id, createdAt: now };
+  const jInv: JournalEntry = { id: "j-d-inv-1", date: today, no: maxNo + 1, lines: simpleLines("売掛金", "売上高", inv.total), memo: `${inv.customerName} ${inv.no}`, docId: inv.id, createdAt: now };
+  const jRec: JournalEntry = { id: "j-d-rec-1", date: today, no: maxNo + 2, lines: simpleLines("現金", "売上高", rec.total), memo: `${rec.customerName} ${rec.no}`, docId: rec.id, createdAt: now };
   inv.journalIds = [jInv.id];
   rec.journalIds = [jRec.id];
-  const journals = await journalStore.list();
   await journalStore.save([jInv, jRec, ...journals]);
 
   await docStore.save(docs);
   await setObj(KEYS2.seededV2, true);
+}
+
+// 会計を弥生式にしたときに増えた標準の科目を、足りない分だけ1回追加する
+export async function ensureAccountsV3() {
+  if (await getObj<boolean>(KEYS2.accountsV3)) return;
+  const list = await accountStore.list();
+  const names = new Set(list.map((a) => a.name));
+  const codes = new Set(list.map((a) => a.code));
+  const add = DEFAULT_ACCOUNTS.filter((a) => !names.has(a.name)).map((a) => {
+    let code = a.code;
+    while (codes.has(code)) code = String(Number(code) + 1);
+    codes.add(code);
+    return { ...a, code };
+  });
+  await accountStore.save([...list, ...add].sort((a, b) => a.code.localeCompare(b.code)));
+  await setObj(KEYS2.accountsV3, true);
 }

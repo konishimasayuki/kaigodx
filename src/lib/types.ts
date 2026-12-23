@@ -122,6 +122,7 @@ export type Account = {
   name: string;
   category: "資産" | "負債" | "純資産" | "収益" | "費用";
   section: string; // 決算書の見出し(流動資産・販売管理費など)
+  kana?: string; // よみがな(仕訳入力の候補をかな・ローマ字で探すため)
   hidden?: boolean; // 使用しない(仕訳入力の候補に出さない)
   subs?: string[]; // 補助科目
 };

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { accountStore, journalStore, settingsStore } from "@/lib/store";
 import { CATEGORIES, FIXED, fillAccount } from "@/lib/books";
+import { toHiragana } from "@/lib/kana";
 import { fail } from "@/lib/journalServer";
 import type { Account, JournalLine } from "@/lib/types";
 
@@ -27,7 +28,9 @@ function read(a: Input, others: Account[]): Account | string {
   if (!a.category || !CATEGORIES.includes(a.category)) return "種別を選んでください";
   if (others.some((x) => x.name === name)) return "同じ名前の科目があります";
   if (others.some((x) => x.code === code)) return "同じコードの科目があります";
-  return fillAccount({ code, name, category: a.category, section: a.section, hidden: Boolean(a.hidden) });
+  const kana = toHiragana(String(a.kana ?? "")).trim();
+  if (kana.length > 40 || /[^ぁ-ゔー0-9a-zA-Z]/.test(kana)) return "よみがなは、ひらがな40文字までで入力してください";
+  return fillAccount({ code, name, kana, category: a.category, section: a.section, hidden: Boolean(a.hidden) });
 }
 
 export async function POST(req: NextRequest) {

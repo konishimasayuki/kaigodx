@@ -1,4 +1,5 @@
 // 会計の計算(画面・APIの両方で使う。保存や通信はしない)
+import { defaultKana } from "./kana";
 import type { Account, JournalEntry, JournalLine, Settings, Side } from "./types";
 
 export type Acct = Settings["accounting"];
@@ -28,7 +29,7 @@ export const groupOf = (a: Account) => GROUP_OF[a.name] ?? (a.section === "流�
 export type StoredAccount = Omit<Account, "section"> & { section?: string };
 export function fillAccount(a: StoredAccount): Account {
   const ok = a.section && SECTIONS[a.category].includes(a.section);
-  return { ...a, section: ok ? a.section! : SECTIONS[a.category].includes(SECTION_OF[a.name]) ? SECTION_OF[a.name] : FIRST[a.category] };
+  return { ...a, kana: a.kana || defaultKana(a.name), section: ok ? a.section! : SECTIONS[a.category].includes(SECTION_OF[a.name]) ? SECTION_OF[a.name] : FIRST[a.category] };
 }
 
 export const isPl = (a: Account) => a.category === "収益" || a.category === "費用";

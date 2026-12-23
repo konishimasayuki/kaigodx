@@ -177,6 +177,7 @@ export default function Entry({ b, entry }: { b: Books; entry?: JournalEntry }) 
             + 行を追加(複合仕訳)
           </button>
         </div>
+        <p className="yz-hint">科目は、漢字・ひらがな・ローマ字・コードのどれでも探せます(例: 消耗品費 → しょう / shou / 550)。</p>
         <p className={`ye-bal${ok ? " ok" : dr || cr ? " ng" : ""}`}>
           借方計 <b>{nf(dr)}</b> 貸方計 <b>{nf(cr)}</b> {dr !== cr ? `差額 ${nf(Math.abs(dr - cr))}` : dr > 0 ? "貸借一致" : ""}
         </p>

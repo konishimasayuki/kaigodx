@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { Card, Table, Button, Modal, Field, inputCls, api } from "@/components/ui";
 import { CATEGORIES, FIXED, SECTIONS } from "@/lib/books";
+import { defaultKana } from "@/lib/kana";
 import type { Account } from "@/lib/types";
 
 export default function AccountsManager({ accounts }: { accounts: Account[] }) {
@@ -77,16 +78,19 @@ export default function AccountsManager({ accounts }: { accounts: Account[] }) {
 function AccountModal({ account, onClose, onSaved }: { account?: Account; onClose: () => void; onSaved: () => void }) {
   const [code, setCode] = useState(account?.code ?? "");
   const [name, setName] = useState(account?.name ?? "");
+  const [kana, setKana] = useState(account?.kana ?? "");
   const [category, setCategory] = useState<Account["category"]>(account?.category ?? "費用");
   const [section, setSection] = useState(account?.section ?? "販売管理費");
   const [hidden, setHidden] = useState(Boolean(account?.hidden));
   const [error, setError] = useState("");
   const fixed = Boolean(account && FIXED.includes(account.name));
 
+  // 科目名だけ変えて、よみがなを直していないときは、前の名前のよみがなを使い回さない
+  const yomi = account && name !== account.name && kana === account.kana ? defaultKana(name) : kana;
   async function save() {
     const r = account
-      ? await api("/api/accounts", "PUT", { originalName: account.name, code, name, category, section, hidden })
-      : await api("/api/accounts", "POST", { code, name, category, section, hidden });
+      ? await api("/api/accounts", "PUT", { originalName: account.name, code, name, kana: yomi, category, section, hidden })
+      : await api("/api/accounts", "POST", { code, name, kana: yomi, category, section, hidden });
     if (r.ok) onSaved();
     else setError(r.message || "保存できませんでした");
   }
@@ -99,6 +103,9 @@ function AccountModal({ account, onClose, onSaved }: { account?: Account; onClos
         </Field>
         <Field label="科目名" className="col-span-2">
           <input className={inputCls} value={name} disabled={fixed} onChange={(e) => setName(e.target.value)} placeholder="例: 研修費" />
+        </Field>
+        <Field label="よみがな" className="col-span-3" hint="仕訳入力で、ひらがな・カタカナ・ローマ字から探すときに使います">
+          <input className={inputCls} value={yomi} onChange={(e) => setKana(e.target.value)} placeholder={defaultKana(name) || "例: けんしゅうひ"} />
         </Field>
         <Field label="種別">
           <select

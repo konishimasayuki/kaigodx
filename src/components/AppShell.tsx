@@ -10,6 +10,8 @@ import {
   Megaphone,
   Users,
   Calendar,
+  FileText,
+  Settings,
   Menu,
   X,
   LogOut,
@@ -23,6 +25,8 @@ const ICONS = {
   megaphone: Megaphone,
   users: Users,
   calendar: Calendar,
+  "file-text": FileText,
+  settings: Settings,
 };
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {

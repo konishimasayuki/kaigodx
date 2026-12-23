@@ -71,7 +71,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="text-xs text-slate-400 text-center mt-6">デモ用ログイン: ID「a」/ パスワード「a」</p>
+        <p className="text-xs text-slate-400 text-center mt-6">初期設定: ID「a」/ パスワード「a」(設定 › ログイン設定で変更できます)</p>
       </div>
     </div>
   );

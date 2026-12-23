@@ -1,5 +1,6 @@
 import { redis, redisEnabled } from "./redis";
-import type { Product, JournalEntry, StockMovement, Consultation, Order } from "./types";
+import type { Product, JournalEntry, StockMovement, Consultation, Order, Settings, Account, BillingDoc } from "./types";
+import { calcDoc } from "./tax";
 
 const KEYS = {
   products: "kaigodx:products",
@@ -12,7 +13,9 @@ const KEYS = {
 
 // Upstash未設定の開発中でも動くよう、プロセス内メモリにフォールバックする。
 // 本番(Vercel)では環境変数を設定し、redisEnabled=true の経路が使われる。
-const memory: Record<string, unknown> = {};
+// (画面とAPIで同じデータを見るよう、プロセス全体で1つにする)
+const g = globalThis as unknown as { __kaigodxMemory?: Record<string, unknown> };
+const memory: Record<string, unknown> = (g.__kaigodxMemory ??= {});
 
 async function getList<T>(key: string): Promise<T[]> {
   if (redisEnabled) {
@@ -121,4 +124,193 @@ export async function ensureSeeded() {
   await consultationStore.save(consultations);
   await orderStore.save(orders);
   await setSeeded();
+}
+
+// ===================================================================
+// 帳票・設定・勘定科目(v2で追加)
+// ===================================================================
+
+const KEYS2 = {
+  settings: "kaigodx:settings",
+  accounts: "kaigodx:accounts",
+  docs: "kaigodx:docs",
+  seq: (type: string, year: string) => `kaigodx:seq:${type}:${year}`,
+  seededV2: "kaigodx:seeded:v2",
+};
+
+async function getObj<T>(key: string): Promise<T | null> {
+  if (redisEnabled) return (await redis.get<T>(key)) ?? null;
+  return (memory[key] as T) ?? null;
+}
+async function setObj<T>(key: string, v: T): Promise<void> {
+  if (redisEnabled) {
+    await redis.set(key, v);
+    return;
+  }
+  memory[key] = v;
+}
+async function incr(key: string): Promise<number> {
+  if (redisEnabled) return await redis.incr(key);
+  const n = ((memory[key] as number) ?? 0) + 1;
+  memory[key] = n;
+  return n;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  company: {
+    name: "KOU+(コウプラス)",
+    owner: "大藪 千佳",
+    zip: "",
+    address: "福岡県筑後市尾島442-1",
+    tel: "080-3988-0924",
+    email: "",
+    invoiceNo: "",
+    bankInfo: "",
+  },
+  docs: {
+    quotePrefix: "Q",
+    invoicePrefix: "INV",
+    receiptPrefix: "R",
+    quoteValidDays: 30,
+    invoiceDueDays: 30,
+    rounding: "floor",
+    defaultRate: 10,
+    noteQuote: "",
+    noteInvoice: "お振込手数料はご負担をお願いいたします。",
+    noteReceipt: "",
+    color: "#2563eb",
+    autoJournal: true,
+  },
+  accounting: {
+    fiscalStartMonth: 1,
+    taxpayer: "免税",
+    salesAccount: "売上高",
+    receivableAccount: "売掛金",
+    depositAccount: "普通預金",
+    cashAccount: "現金",
+  },
+  login: { username: "a", password: "a" },
+};
+
+export const DEFAULT_ACCOUNTS: Account[] = [
+  { code: "100", name: "現金", category: "資産" },
+  { code: "110", name: "普通預金", category: "資産" },
+  { code: "120", name: "売掛金", category: "資産" },
+  { code: "130", name: "商品", category: "資産" },
+  { code: "140", name: "前払金", category: "資産" },
+  { code: "150", name: "事業主貸", category: "資産" },
+  { code: "200", name: "買掛金", category: "負債" },
+  { code: "210", name: "未払金", category: "負債" },
+  { code: "220", name: "預り金", category: "負債" },
+  { code: "230", name: "借入金", category: "負債" },
+  { code: "300", name: "元入金", category: "純資産" },
+  { code: "310", name: "事業主借", category: "純資産" },
+  { code: "400", name: "売上高", category: "収益" },
+  { code: "410", name: "雑収入", category: "収益" },
+  { code: "500", name: "仕入高", category: "費用" },
+  { code: "510", name: "荷造運賃", category: "費用" },
+  { code: "520", name: "支払手数料", category: "費用" },
+  { code: "530", name: "広告宣伝費", category: "費用" },
+  { code: "540", name: "通信費", category: "費用" },
+  { code: "550", name: "消耗品費", category: "費用" },
+  { code: "560", name: "地代家賃", category: "費用" },
+  { code: "570", name: "水道光熱費", category: "費用" },
+  { code: "580", name: "旅費交通費", category: "費用" },
+  { code: "590", name: "外注工賃", category: "費用" },
+  { code: "600", name: "雑費", category: "費用" },
+];
+
+function mergeSettings(saved: Partial<Settings> | null): Settings {
+  const s = saved ?? {};
+  return {
+    company: { ...DEFAULT_SETTINGS.company, ...(s.company ?? {}) },
+    docs: { ...DEFAULT_SETTINGS.docs, ...(s.docs ?? {}) },
+    accounting: { ...DEFAULT_SETTINGS.accounting, ...(s.accounting ?? {}) },
+    login: { ...DEFAULT_SETTINGS.login, ...(s.login ?? {}) },
+  };
+}
+
+export const settingsStore = {
+  get: async () => mergeSettings(await getObj<Partial<Settings>>(KEYS2.settings)),
+  save: (v: Settings) => setObj(KEYS2.settings, v),
+};
+
+export const accountStore = {
+  list: async () => {
+    const list = await getList<Account>(KEYS2.accounts);
+    return list.length ? list : DEFAULT_ACCOUNTS;
+  },
+  save: (items: Account[]) => setList(KEYS2.accounts, items),
+};
+
+export const docStore = {
+  list: () => getList<BillingDoc>(KEYS2.docs),
+  save: (items: BillingDoc[]) => setList(KEYS2.docs, items),
+  nextNo: async (prefix: string, type: string, issueDate: string) => {
+    const year = issueDate.slice(0, 4);
+    const seq = await incr(KEYS2.seq(type, year));
+    return `${prefix}-${year}-${String(seq).padStart(4, "0")}`;
+  },
+};
+
+export async function ensureSeededV2() {
+  if (await getObj<boolean>(KEYS2.seededV2)) return;
+  const settings = await settingsStore.get();
+  await settingsStore.save(settings);
+  await accountStore.save(DEFAULT_ACCOUNTS);
+
+  const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const plus = (d: number) => new Date(Date.now() + (9 * 3600 + d * 86400) * 1000).toISOString().slice(0, 10);
+  const now = new Date().toISOString();
+  const r = settings.docs.rounding;
+
+  const quoteCalc = calcDoc(
+    [
+      { name: "食事エプロン ポケット付 ジュニア", qty: 10, unit: "枚", price: 3000, rate: 10 },
+      { name: "自助具 スプーン・フォークセット", qty: 10, unit: "組", price: 1800, rate: 10 },
+    ],
+    r
+  );
+  const invCalc = calcDoc(
+    [
+      { name: "抜管防止ミトン", qty: 4, unit: "組", price: 3800, rate: 10 },
+      { name: "とろみ調整食品 500g", qty: 6, unit: "袋", price: 1938, rate: 8 },
+    ],
+    r
+  );
+  const recCalc = calcDoc([{ name: "オンライン介護相談(20分)", qty: 1, unit: "回", price: 1819, rate: 10 }], r);
+
+  const qNo = await docStore.nextNo(settings.docs.quotePrefix, "quote", today);
+  const iNo = await docStore.nextNo(settings.docs.invoicePrefix, "invoice", today);
+  const rNo = await docStore.nextNo(settings.docs.receiptPrefix, "receipt", today);
+
+  const docs: BillingDoc[] = [
+    {
+      id: "d-quote-1", type: "quote", no: qNo, issueDate: today, dueDate: plus(30),
+      customerName: "放課後等デイサービス ひまわり", customerHonorific: "御中", customerAddress: "",
+      subject: "食事介助用品のご提案", ...quoteCalc, note: "", status: "提出済み", createdAt: now,
+    },
+    {
+      id: "d-inv-1", type: "invoice", no: iNo, issueDate: today, dueDate: plus(30),
+      customerName: "医療的ケア児支援センター つばさ", customerHonorific: "御中", customerAddress: "",
+      subject: "介護用品 納品分", ...invCalc, note: "", status: "未入金", payments: [], paid: 0, createdAt: now,
+    },
+    {
+      id: "d-rec-1", type: "receipt", no: rNo, issueDate: today, dueDate: "",
+      customerName: "山田", customerHonorific: "様", customerAddress: "",
+      subject: "", ...recCalc, note: "", status: "発行済み", proviso: "オンライン介護相談料として", method: "現金", createdAt: now,
+    },
+  ];
+  // デモ帳票の売上仕訳(請求書:売掛金/売上高、領収書:現金/売上高)
+  const inv = docs[1];
+  const rec = docs[2];
+  const jInv: JournalEntry = { id: "j-d-inv-1", date: today, debitAccount: "売掛金", creditAccount: "売上高", amount: inv.total, memo: `${inv.customerName} ${inv.no}`, docId: inv.id, createdAt: now };
+  const jRec: JournalEntry = { id: "j-d-rec-1", date: today, debitAccount: "現金", creditAccount: "売上高", amount: rec.total, memo: `${rec.customerName} ${rec.no}`, docId: rec.id, createdAt: now };
+  inv.journalIds = [jInv.id];
+  rec.journalIds = [jRec.id];
+  const journals = await journalStore.list();
+  await journalStore.save([jInv, jRec, ...journals]);
+
+  await docStore.save(docs);
+  await setObj(KEYS2.seededV2, true);
 }

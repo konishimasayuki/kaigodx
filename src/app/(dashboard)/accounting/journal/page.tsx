@@ -1,35 +1,31 @@
-import { journalStore } from "@/lib/store";
-import { PageTitle, Card, Table } from "@/components/ui";
+import { Suspense } from "react";
+import { journalStore, accountStore, settingsStore } from "@/lib/store";
+import { PageTitle, Card } from "@/components/ui";
 import JournalForm from "@/components/JournalForm";
+import JournalBook from "@/components/accounting/JournalBook";
+import PeriodSelect from "@/components/accounting/PeriodSelect";
+import { inRange } from "@/lib/accounting";
+import { periodFor } from "@/lib/period";
 
-export default async function JournalPage() {
-  const entries = await journalStore.list();
+export default async function JournalPage({ searchParams }: { searchParams: Promise<{ fy?: string }> }) {
+  const { fy: fyParam } = await searchParams;
+  const [entries, accounts, s] = await Promise.all([journalStore.list(), accountStore.list(), settingsStore.get()]);
+  const p = periodFor(fyParam, s.accounting.fiscalStartMonth, entries);
+  const shown = entries
+    .filter((e) => inRange(e, p.from, p.to))
+    .sort((a, b) => (a.date === b.date ? b.createdAt.localeCompare(a.createdAt) : b.date.localeCompare(a.date)));
 
   return (
     <div>
-      <PageTitle title="仕訳入力" subtitle="日々の取引を自由入力で記帳できます" />
-
+      <PageTitle title="仕訳入力・仕訳帳" subtitle="日々の取引を記帳します。請求書・領収書の仕訳は自動で入ります" />
       <Card className="p-4 mb-6">
         <h2 className="text-sm font-bold text-slate-700 mb-3">新規仕訳</h2>
-        <JournalForm />
+        <JournalForm accounts={accounts} />
       </Card>
-
-      <Card>
-        <div className="px-4 pt-4 pb-2">
-          <h2 className="text-sm font-bold text-slate-700">仕訳帳</h2>
-        </div>
-        <Table headers={["日付", "借方", "貸方", "金額", "摘要"]}>
-          {entries.map((j) => (
-            <tr key={j.id}>
-              <td className="px-4 py-2.5 whitespace-nowrap">{j.date}</td>
-              <td className="px-4 py-2.5">{j.debitAccount}</td>
-              <td className="px-4 py-2.5">{j.creditAccount}</td>
-              <td className="px-4 py-2.5 whitespace-nowrap">¥{j.amount.toLocaleString()}</td>
-              <td className="px-4 py-2.5 text-slate-500">{j.memo}</td>
-            </tr>
-          ))}
-        </Table>
-      </Card>
+      <Suspense>
+        <PeriodSelect years={p.years} current={p.fy} />
+      </Suspense>
+      <JournalBook entries={shown} accounts={accounts} />
     </div>
   );
 }

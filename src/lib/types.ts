@@ -103,6 +103,7 @@ export type BillingDoc = {
   // 請求書
   payments?: Payment[];
   paid?: number;
+  sent?: boolean; // 送付済
   // 領収書
   proviso?: string;
   method?: string;

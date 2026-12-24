@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer, Pencil, Trash2, FileOutput, Wallet, Receipt } from "lucide-react";
 import { Card, Table, Badge, Button, Modal, Field, inputCls, api } from "@/components/ui";
@@ -35,6 +35,20 @@ export default function DocsPage({ type, docs, rounding, defaultRate }: Props) {
   const [msg, setMsg] = useState("");
   const [confirmDel, setConfirmDel] = useState<BillingDoc | null>(null);
 
+  const [sentNow, setSentNow] = useState<Record<string, boolean>>({}); // 押した直後の表示(保存を待たない)
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+  function toggleSent(d: BillingDoc, sent: boolean) {
+    setSentNow((x) => ({ ...x, [d.id]: sent }));
+    // 続けて押しても前の保存を上書きしないよう、1件ずつ順番に保存する
+    queue.current = queue.current.then(async () => {
+      const r = await api("/api/docs/sent", "PUT", { id: d.id, sent }).catch(() => ({ ok: false, message: "通信できませんでした" }));
+      if (r.ok) return router.refresh();
+      setSentNow((x) => ({ ...x, [d.id]: !sent }));
+      alertMsg(r.message || "保存できませんでした");
+    });
+  }
+
   const statuses = useMemo(() => ["すべて", ...new Set(docs.map((d) => d.status))], [docs]);
   const shown = filter === "すべて" ? docs : docs.filter((d) => d.status === filter);
   const total = shown.reduce((s, d) => s + d.total, 0);
@@ -55,6 +69,18 @@ export default function DocsPage({ type, docs, rounding, defaultRate }: Props) {
     setMsg(m);
     setTimeout(() => setMsg(""), 4000);
   }
+
+  const status = (d: BillingDoc) => (
+    <div className="flex items-center gap-3">
+      <Badge color={STATUS_COLOR[d.status] ?? "gray"}>{d.status}</Badge>
+      {type === "invoice" && (
+        <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap py-1 text-xs text-slate-600">
+          <input type="checkbox" className="h-5 w-5 md:h-4 md:w-4" checked={sentNow[d.id] ?? Boolean(d.sent)} onChange={(e) => toggleSent(d, e.target.checked)} />
+          送付済
+        </label>
+      )}
+    </div>
+  );
 
   const actions = (d: BillingDoc) => (
     <>
@@ -153,9 +179,9 @@ export default function DocsPage({ type, docs, rounding, defaultRate }: Props) {
               </div>
               <div className="text-right shrink-0">
                 <p className="font-bold text-slate-800">{yen(d.total)}</p>
-                <Badge color={STATUS_COLOR[d.status] ?? "gray"}>{d.status}</Badge>
               </div>
             </div>
+            <div className="mt-2">{status(d)}</div>
             <div className="flex flex-wrap gap-1 mt-3 pt-3 border-t border-slate-100">{actions(d)}</div>
           </Card>
         ))}
@@ -179,7 +205,7 @@ export default function DocsPage({ type, docs, rounding, defaultRate }: Props) {
                 )}
               </td>
               <td className="px-4 py-2.5">
-                <Badge color={STATUS_COLOR[d.status] ?? "gray"}>{d.status}</Badge>
+                {status(d)}
               </td>
               <td className="px-4 py-2.5">
                 <div className="flex flex-wrap gap-1">{actions(d)}</div>

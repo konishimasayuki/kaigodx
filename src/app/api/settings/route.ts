@@ -32,6 +32,10 @@ export async function PUT(req: NextRequest) {
   const body = (await req.json()) as Partial<Settings>;
   const cur = await settingsStore.get();
   const next: Settings = {
+    shop: {
+      shipping: Math.max(0, Math.min(100000, Math.round(Number(body.shop?.shipping ?? cur.shop.shipping) || 0))),
+      showContact: (body.shop?.showContact ?? cur.shop.showContact) === true,
+    },
     company: { ...cur.company, ...(body.company ?? {}) },
     docs: {
       ...cur.docs,

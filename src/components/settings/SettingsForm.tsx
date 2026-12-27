@@ -15,7 +15,7 @@ export type FieldDef = {
 };
 
 type Props = {
-  section: "company" | "docs" | "accounting";
+  section: "shop" | "company" | "docs" | "accounting";
   title: string;
   fields: FieldDef[];
   initial: Record<string, unknown>;

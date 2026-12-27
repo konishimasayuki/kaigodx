@@ -160,6 +160,7 @@ async function incr(key: string): Promise<number> {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  shop: { shipping: 770, showContact: false },
   company: {
     name: "KOU+(コウプラス)",
     owner: "大藪 千佳",
@@ -222,6 +223,7 @@ export const DEFAULT_ACCOUNTS: Account[] = (
 function mergeSettings(saved: Partial<Settings> | null): Settings {
   const s = saved ?? {};
   return {
+    shop: { ...DEFAULT_SETTINGS.shop, ...(s.shop ?? {}) },
     company: { ...DEFAULT_SETTINGS.company, ...(s.company ?? {}) },
     docs: mergeDocs(s.docs),
     accounting: mergeAccounting(s.accounting),

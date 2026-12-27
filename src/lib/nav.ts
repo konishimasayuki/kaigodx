@@ -69,6 +69,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "事業者情報", href: "/settings/company" },
       { label: "帳票設定", href: "/settings/documents" },
       { label: "会計設定・勘定科目", href: "/settings/accounting" },
+      { label: "ショップ設定", href: "/settings/shop" },
       { label: "ログイン設定", href: "/settings/login" },
     ],
   },

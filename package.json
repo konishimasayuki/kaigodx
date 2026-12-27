@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@fontsource/darumadrop-one": "^6.0.1",
+    "@fontsource/zen-maru-gothic": "^6.0.0",
     "@upstash/redis": "^1.38.4",
     "iconv-lite": "^0.7.3",
     "lucide-react": "^1.46.0",

@@ -129,6 +129,10 @@ export type Account = {
 };
 
 export type Settings = {
+  shop: {
+    shipping: number; // 送料(全国一律・税込)
+    showContact: boolean; // 番地と電話番号をネットショップに載せるか
+  };
   company: {
     name: string;
     owner: string;

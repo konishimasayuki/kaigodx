@@ -45,6 +45,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
             <Link href="/shop/consultation">オンライン相談</Link>
             <Link href="/shop/about">お店について</Link>
             <Link href="/shop/guide">ご利用ガイド</Link>
+            <Link href="/home">事業者のホームページ</Link>
             <Link href="/shop/law">特定商取引法に基づく表記</Link>
             <Link href="/shop/privacy">プライバシーポリシー</Link>
           </nav>

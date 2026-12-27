@@ -1,0 +1,60 @@
+/* 事業者のホームページ。ショップと同じ色と書体で、落ち着いた見せ方にする */
+.hp { scroll-behavior: smooth; }
+.hp [id] { scroll-margin-top: 24px; }
+.hp-head { display: flex; align-items: center; gap: 28px; padding-top: 18px; padding-bottom: 18px; }
+.hp-head nav { display: flex; gap: 26px; margin-left: auto; }
+.hp-head nav a { padding: 6px 0; border-bottom: 3px solid transparent; }
+.hp-head nav a:hover { border-color: var(--sun); }
+.hp-head .sh-btn { min-height: 44px; padding: 6px 22px; }
+
+.hp-hero { display: grid; grid-template-columns: 1fr 470px; gap: 56px; align-items: center; padding-top: 28px; padding-bottom: 72px; }
+.hp-hero h1 { font-size: 54px; font-weight: 900; line-height: 1.35; }
+.hp-hero h1 span { display: inline-block; }
+.hp-hero p { margin-top: 22px; max-width: 34em; font-size: 17px; line-height: 2; }
+/* ロゴの虹を、写真の額縁にする */
+.hp-arch { --w: 18px; aspect-ratio: 1 / 1.02; overflow: hidden; border: var(--w) solid #FF8A80; border-bottom: 0; border-radius: 999px 999px 0 0; padding: var(--w) var(--w) 0; background: #FFD166; }
+.hp-arch img { width: 100%; height: 100%; border: var(--w) solid #7DD3C0; border-bottom: 0; object-fit: cover; object-position: 62% 50%; border-radius: 999px 999px 0 0; }
+
+.hp-sec { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; padding-top: 72px; }
+.hp-sec.last { padding-bottom: 88px; }
+.hp-sec h2 { font-size: 28px; }
+.hp-sec > .sh-dl { margin-top: 4px; }
+.hp-sec article + article { margin-top: 36px; padding-top: 36px; border-top: 1px solid var(--line); }
+.hp-sec h3 { font-size: 22px; margin-bottom: 8px; }
+.hp-sec p { max-width: 42em; }
+.hp-sec a { display: inline-block; margin-top: 8px; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.hp-sec p a { margin-top: 0; }
+#business { padding-top: 0; }
+
+.hp-band { margin-top: 80px; background: var(--sky); padding: 60px 0 68px; }
+.hp-band h2 { font-size: 28px; margin-bottom: 24px; }
+.hp-made { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.hp-made img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; margin-bottom: 10px; }
+.hp-made b { display: block; line-height: 1.5; }
+.hp-made a:hover b { text-decoration: underline; }
+
+.hp-flow { counter-reset: s; }
+.hp-flow li { counter-increment: s; position: relative; padding: 2px 0 26px 60px; }
+.hp-flow li::before { content: counter(s); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--sun); font-weight: 900; font-size: 18px; line-height: 1; }
+.hp-flow li:not(:last-child)::after { content: ""; position: absolute; left: 18px; top: 42px; bottom: 4px; width: 3px; border-radius: 2px; background: #FFE4A0; }
+.hp-flow li:last-child { padding-bottom: 0; }
+.hp-flow b { display: block; font-size: 19px; }
+
+@media (max-width: 860px) {
+  .hp-head { flex-wrap: wrap; gap: 10px; padding-top: 12px; padding-bottom: 10px; }
+  .hp-head .sh-btn { margin-left: auto; font-size: 15px; min-height: 40px; padding: 4px 18px; }
+  .hp-head nav { order: 3; width: 100%; margin: 0; gap: 0; justify-content: space-between; }
+  .hp-head nav a { font-size: 13.5px; padding: 8px 0; }
+  .hp-hero { grid-template-columns: 1fr; gap: 32px; padding-top: 20px; padding-bottom: 52px; }
+  .hp-hero h1 { font-size: clamp(32px, 9.4vw, 46px); }
+  .hp-hero p { margin-top: 14px; font-size: 16px; line-height: 1.9; }
+  .hp-arch { --w: 13px; width: 100%; max-width: 330px; margin: 0 auto; }
+  .hp-sec { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 52px; }
+  .hp-sec.last { padding-bottom: 60px; }
+  .hp-sec h2, .hp-band h2 { font-size: 24px; }
+  .hp-sec h3 { font-size: 19px; }
+  .hp-band { margin-top: 56px; padding: 44px 0 48px; }
+  .hp-made { grid-template-columns: 1fr 1fr; gap: 20px 14px; }
+  .hp-made b { font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .hp { scroll-behavior: auto; } }

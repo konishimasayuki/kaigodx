@@ -6,14 +6,14 @@ const PUBLIC = ["/login", "/api/auth/login", "/api/auth/logout", "/favicon.ico"]
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  // ショップ用のドメイン(kouplus.〜 など)で開いたときは、トップをネットショップにする
+  // ショップ用のドメイン(kouplus.〜 など)で開いたときは、トップを事業者のホームページにする
   if (pathname === "/" && /^(www\.)?kou-?plus/.test(req.headers.get("host") ?? "")) {
     const url = req.nextUrl.clone();
-    url.pathname = "/shop";
+    url.pathname = "/home";
     return NextResponse.rewrite(url);
   }
-  // ネットショップはだれでも見られる
-  if (pathname === "/shop" || pathname.startsWith("/shop/")) return NextResponse.next();
+  // ホームページとネットショップはだれでも見られる
+  if (pathname === "/home" || pathname === "/shop" || pathname.startsWith("/shop/")) return NextResponse.next();
   if (PUBLIC.includes(pathname) || pathname.startsWith("/_next/")) return NextResponse.next();
   if (await hasSession(req)) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ ok: false, message: "ログインの期限が切れました。ログインし直してください" }, { status: 401 });

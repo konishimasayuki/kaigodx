@@ -11,6 +11,9 @@ export default async function Page() {
         <a className="font-semibold text-brand underline" href="/shop" target="_blank" rel="noreferrer">
           ネットショップを開く
         </a>
+        <a className="ml-5 font-semibold text-brand underline" href="/home" target="_blank" rel="noreferrer">
+          ホームページを開く
+        </a>
       </p>
       <SettingsForm
         section="shop"
@@ -18,7 +21,7 @@ export default async function Page() {
         initial={s.shop}
         fields={[
           { key: "shipping", label: "送料(全国一律・税込)", type: "number" },
-          { key: "showContact", label: "番地と電話番号をショップに載せる", type: "checkbox", wide: true, hint: "オフのときは市区町村までを載せ、「ご請求があればお知らせします」と表示します。ご自宅の住所を載せるときは、ご本人の了解を取ってください" },
+          { key: "showContact", label: "番地と電話番号をホームページとショップに載せる", type: "checkbox", wide: true, hint: "オフのときは市区町村までを載せ、「ご請求があればお知らせします」と表示します。ご自宅の住所を載せるときは、ご本人の了解を取ってください" },
         ]}
       />
     </div>

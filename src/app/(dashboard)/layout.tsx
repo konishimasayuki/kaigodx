@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { ensureAccountsV3, ensureSeeded, ensureSeededV2 } from "@/lib/store";
+import { ensureAccountsV3, ensureCatalog, ensureSeeded, ensureSeededV2 } from "@/lib/store";
 import AppShell from "@/components/AppShell";
 
 export default async function DashboardLayout({
@@ -12,5 +12,6 @@ export default async function DashboardLayout({
   await ensureSeeded();
   await ensureSeededV2();
   await ensureAccountsV3();
+  await ensureCatalog();
   return <AppShell>{children}</AppShell>;
 }

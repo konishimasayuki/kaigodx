@@ -13,7 +13,7 @@ export default async function DashboardPage() {
   ]);
 
   const totalStock = products.reduce((sum, p) => sum + p.stock, 0);
-  const lowStock = products.filter((p) => p.stock <= 10);
+  const lowStock = products.filter((p) => !p.madeToOrder && p.stock <= 10);
   const sales = journal
     .flatMap((j) => j.lines)
     .filter((l) => l.account === "売上高")

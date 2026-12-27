@@ -1,11 +1,11 @@
 import Link from "next/link";
-import Art from "@/components/shop/Art";
 import Items from "@/components/shop/Items";
+import Photo from "@/components/shop/Photo";
 import { CONSULT, NEEDS, loadItems, yenJa } from "@/lib/shop";
 
 export default async function ShopTop() {
   const items = await loadItems();
-  const needs = NEEDS.filter((n) => items.some((p) => n.cats.includes(p.category)));
+  const needs = NEEDS.map((n) => ({ ...n, list: items.filter((p) => n.cats.includes(p.category)) })).filter((n) => n.list.length);
   return (
     <>
       <section className="sh-hero">
@@ -18,14 +18,14 @@ export default async function ShopTop() {
         </svg>
         <div className="sh-herotext">
           <h1>
-            子どもサイズの
+            手づくりの
             <br />
-            介護用品店
+            ケア用品店
           </h1>
           <p>
-            <span>毎日の食事、ケア、お出かけに。</span>
-            <span>障がいのある子どもと、</span>
-            <span>医療的ケア児のご家族のためのお店です。</span>
+            <span>気管切開、人工呼吸器、胃ろう。</span>
+            <span>好きな柄と、その子に合うサイズで、</span>
+            <span>一つずつお作りします。</span>
           </p>
           <div className="sh-btns">
             <Link className="sh-btn" href="/shop/products">
@@ -37,22 +37,22 @@ export default async function ShopTop() {
           </div>
         </div>
         <div className="sh-stand" aria-hidden>
-          {["p8", "p1", "p5", "p9", "p10"].map((id) => (
-            <Art key={id} id={id} />
+          {items.slice(0, 4).map((p) => (
+            <Photo key={p.id} src={p.photos[0]} eager />
           ))}
         </div>
       </section>
 
       <section className="sh-wrap sh-sec">
-        <h2>困りごとから探す</h2>
+        <h2>使う場面から探す</h2>
         <ul className="sh-needs">
           {needs.map((n) => (
             <li key={n.key}>
               <Link href={`/shop/products?need=${n.key}`} style={{ background: n.color }}>
-                <Art id={n.art} />
+                <Photo src={n.list[n.list.length - 1].photos[0]} />
                 <span>
                   <b>{n.label}</b>
-                  <small>{n.note}</small>
+                  <small>{n.list.map((p) => p.name).join("、")}</small>
                 </span>
               </Link>
             </li>
@@ -63,7 +63,7 @@ export default async function ShopTop() {
       <section className="sh-wrap sh-sec">
         <div className="sh-headrow">
           <h2>取り扱い商品</h2>
-          <Link href="/shop/products">{items.length}点すべて見る</Link>
+          {items.length > 8 && <Link href="/shop/products">{items.length}点すべて見る</Link>}
         </div>
         <Items items={items.slice(0, 8)} />
       </section>

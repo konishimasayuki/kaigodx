@@ -40,16 +40,26 @@ export default function ProductsTable({ initialProducts }: { initialProducts: Pr
       </div>
 
       <Card>
-        <Table headers={["SKU", "商品名", "カテゴリ", "価格", "在庫数", "状態", ""]}>
+        <Table headers={["写真", "SKU", "商品名", "カテゴリ", "価格", "在庫数", "状態", ""]}>
           {initialProducts.map((p) => (
             <tr key={p.id} className="hover:bg-slate-50">
+              <td className="px-4 py-2.5">
+                {p.photos?.[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.photos[0]} alt="" className="h-11 w-11 max-w-none rounded object-cover" />
+                ) : (
+                  <span className="flex h-11 w-11 items-center justify-center rounded bg-slate-100 text-[11px] text-slate-500">なし</span>
+                )}
+              </td>
               <td className="px-4 py-2.5 text-slate-400 whitespace-nowrap">{p.sku}</td>
               <td className="px-4 py-2.5 font-medium text-slate-700">{p.name}</td>
               <td className="px-4 py-2.5 text-slate-500">{p.category}</td>
-              <td className="px-4 py-2.5 whitespace-nowrap">¥{p.price.toLocaleString()}</td>
-              <td className="px-4 py-2.5">{p.stock}個</td>
+              <td className="px-4 py-2.5 whitespace-nowrap">{p.price > 0 ? `¥${p.price.toLocaleString()}${p.options?.length ? "〜" : ""}` : "未定"}</td>
+              <td className="px-4 py-2.5 whitespace-nowrap">{p.madeToOrder ? "受注生産" : `${p.stock}個`}</td>
               <td className="px-4 py-2.5">
-                {p.stock <= 10 ? (
+                {!p.photos?.length ? (
+                  <Badge color="gray">写真なし(ショップ非表示)</Badge>
+                ) : !p.madeToOrder && p.stock <= 10 ? (
                   <Badge color="red">在庫少</Badge>
                 ) : (
                   <Badge color="green">販売中</Badge>
@@ -58,7 +68,7 @@ export default function ProductsTable({ initialProducts }: { initialProducts: Pr
               <td className="px-4 py-2.5 text-right">
                 <button
                   onClick={() => openEdit(p)}
-                  className="text-brand text-xs font-semibold hover:underline"
+                  className="text-brand text-xs font-semibold whitespace-nowrap hover:underline"
                 >
                   編集
                 </button>
@@ -67,7 +77,7 @@ export default function ProductsTable({ initialProducts }: { initialProducts: Pr
           ))}
           {initialProducts.length === 0 && (
             <tr>
-              <td colSpan={7} className="px-4 py-8 text-center text-slate-400 text-sm">
+              <td colSpan={8} className="px-4 py-8 text-center text-slate-400 text-sm">
                 商品が登録されていません
               </td>
             </tr>

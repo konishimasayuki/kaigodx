@@ -1,3 +1,5 @@
+import type { ProductOption } from "./options";
+
 export type Product = {
   id: string;
   name: string;
@@ -6,6 +8,10 @@ export type Product = {
   stock: number;
   sku: string;
   description: string;
+  notes?: string; // 使うときの注意(1行に1つ)
+  photos?: string[]; // 写真のURL。1枚もない商品はネットショップに出さない
+  madeToOrder?: boolean; // 注文を受けてから作る(在庫を数えない)
+  options?: ProductOption[]; // オーダーのときに選ぶ項目
   createdAt: string;
 };
 

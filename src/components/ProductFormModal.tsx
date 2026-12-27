@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import type { Product } from "@/lib/types";
+import PhotoPicker from "@/components/PhotoPicker";
 
 const CATEGORIES = [
+  "気管切開・呼吸器",
+  "胃ろう",
+  "モニター用品",
   "お食事",
   "はみがき・口腔ケア",
   "学習・身のまわりの便利グッズ",
@@ -32,19 +36,22 @@ export default function ProductFormModal({ product, onClose, onSaved }: Props) {
   const [stock, setStock] = useState<number | "">(product?.stock ?? "");
   const [sku, setSku] = useState(product?.sku ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
+  const [notes, setNotes] = useState(product?.notes ?? "");
+  const [photos, setPhotos] = useState(product?.photos ?? []);
+  const [madeToOrder, setMadeToOrder] = useState(Boolean(product?.madeToOrder));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name || !category || price === "" || stock === "") {
+    if (!name || !category || price === "" || (!madeToOrder && stock === "")) {
       setError("商品名・カテゴリ・価格・在庫数は必須です");
       return;
     }
     setError("");
     setLoading(true);
 
-    const payload = { name, category, price, stock, sku, description };
+    const payload = { name, category, price, stock: stock === "" ? 0 : stock, sku, description, notes, photos, madeToOrder };
     const res = await fetch("/api/products", {
       method: isEdit ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
@@ -99,7 +106,7 @@ export default function ProductFormModal({ product, onClose, onSaved }: Props) {
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               >
-                {CATEGORIES.map((c) => (
+                {[...new Set([...CATEGORIES, category])].map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -118,7 +125,7 @@ export default function ProductFormModal({ product, onClose, onSaved }: Props) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1">価格(円) *</label>
+              <label className="block text-xs font-medium text-slate-500 mb-1">{product?.options?.length ? "基本の価格(円) *" : "価格(円) *"}</label>
               <input
                 type="number"
                 value={price}
@@ -130,7 +137,9 @@ export default function ProductFormModal({ product, onClose, onSaved }: Props) {
               <label className="block text-xs font-medium text-slate-500 mb-1">在庫数 *</label>
               <input
                 type="number"
-                value={stock}
+                disabled={madeToOrder}
+                placeholder={madeToOrder ? "数えません" : ""}
+                value={madeToOrder ? "" : stock}
                 onChange={(e) => setStock(e.target.value ? Number(e.target.value) : "")}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
@@ -146,6 +155,21 @@ export default function ProductFormModal({ product, onClose, onSaved }: Props) {
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
+
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" className="h-4 w-4" checked={madeToOrder} onChange={(e) => setMadeToOrder(e.target.checked)} />
+            注文を受けてから作る(在庫を数えない)
+          </label>
+          {product?.options?.length ? (
+            <p className="text-xs text-slate-500">サイズや生地などの選択肢: {product.options.map((o) => o.label).join("、")}。価格を0円にすると、ショップでは「価格は準備中」になります。</p>
+          ) : null}
+
+          <div>
+            <label className="block text-xs font-medium text-slate-500 mb-1">使うときの注意(1行に1つ)</label>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <PhotoPicker photos={photos} onChange={setPhotos} />
 
           {error && <p className="text-sm text-red-500">{error}</p>}
 

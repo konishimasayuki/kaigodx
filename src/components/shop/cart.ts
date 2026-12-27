@@ -1,26 +1,27 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Values } from "@/lib/options";
 
-// カート(この端末のブラウザにだけ保存する)
-export type Cart = Record<string, number>;
-const KEY = "kouplus-cart";
+// カート(この端末のブラウザにだけ保存する)。同じ商品でも、オーダー内容が違えば別の行にする
+export type CartLine = { id: string; v: Values; n: number };
+const KEY = "kouplus-cart-2";
 export const MAX_QTY = 20;
-const EMPTY: Cart = {};
-let cur: Cart | null = null;
+const EMPTY: CartLine[] = [];
+let cur: CartLine[] | null = null;
 const subs = new Set<() => void>();
 
-function read(): Cart {
+function read(): CartLine[] {
   if (cur) return cur;
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>;
-    cur = Object.fromEntries(Object.entries(v).filter(([, n]) => Number.isInteger(n) && (n as number) > 0 && (n as number) <= MAX_QTY)) as Cart;
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "[]") as CartLine[];
+    cur = v.filter((l) => typeof l.id === "string" && l.v && typeof l.v === "object" && Number.isInteger(l.n) && l.n > 0 && l.n <= MAX_QTY);
   } catch {
-    cur = {};
+    cur = [];
   }
   return cur;
 }
-function write(c: Cart) {
+function write(c: CartLine[]) {
   cur = c;
   try {
     localStorage.setItem(KEY, JSON.stringify(c));
@@ -29,14 +30,17 @@ function write(c: Cart) {
   }
   subs.forEach((f) => f());
 }
-export function setQty(id: string, n: number) {
-  const next = { ...read() };
-  if (n > 0) next[id] = Math.min(MAX_QTY, n);
-  else delete next[id];
-  write(next);
+export const lineKey = (l: Pick<CartLine, "id" | "v">) => JSON.stringify([l.id, Object.entries(l.v).sort()]);
+export function setQty(key: string, n: number) {
+  write(n > 0 ? read().map((l) => (lineKey(l) === key ? { ...l, n: Math.min(MAX_QTY, n) } : l)) : read().filter((l) => lineKey(l) !== key));
 }
-export const addQty = (id: string, n: number) => setQty(id, (read()[id] ?? 0) + n);
-export const clearCart = () => write({});
+export function addLine(id: string, v: Values, n: number) {
+  const key = lineKey({ id, v });
+  const hit = read().find((l) => lineKey(l) === key);
+  if (hit) setQty(key, hit.n + n);
+  else write([...read(), { id, v, n }]);
+}
+export const clearCart = () => write([]);
 
 const subscribe = (f: () => void) => {
   subs.add(f);

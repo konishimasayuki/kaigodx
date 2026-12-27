@@ -1,6 +1,7 @@
 import { redis, redisEnabled } from "./redis";
 import type { Product, JournalEntry, StockMovement, Consultation, Order, Settings, Account, BillingDoc } from "./types";
 import { calcDoc } from "./tax";
+import { CATALOG } from "./catalog";
 import { fillAccount, normalizeJournals, simpleLines, type StoredAccount, type StoredJournal } from "./books";
 
 const KEYS = {
@@ -397,4 +398,20 @@ export const authStore = {
     if (redisEnabled) await redis.del(AUTH.tries(ip));
     else delete memory[AUTH.tries(ip)];
   },
+};
+
+// お店のオーダー商品を1回だけ登録する(あとで消した商品が戻らないように、登録済みの印を残す)
+export async function ensureCatalog() {
+  if (await getObj<boolean>("kaigodx:catalog:v1")) return;
+  const list = await productStore.list();
+  const now = new Date().toISOString();
+  const add = CATALOG.filter((c) => !list.some((p) => p.id === c.id)).map((c) => ({ ...c, createdAt: now }));
+  if (add.length) await productStore.save([...add, ...list]);
+  await setObj("kaigodx:catalog:v1", true);
+}
+
+// 管理画面から登録した商品写真
+export const photoStore = {
+  get: (id: string) => getObj<string>(`kaigodx:photo:${id}`),
+  save: (id: string, base64: string) => setObj(`kaigodx:photo:${id}`, base64),
 };

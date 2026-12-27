@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import AddToCart from "@/components/shop/AddToCart";
-import Art from "@/components/shop/Art";
+import Gallery from "@/components/shop/Gallery";
 import Items from "@/components/shop/Items";
-import { loadItems, loadShop, needOf, yenJa } from "@/lib/shop";
+import OrderForm from "@/components/shop/OrderForm";
+import { loadItems, loadShop, needOf, priceLabel, yenJa } from "@/lib/shop";
 
 type Props = { params: Promise<{ id: string }> };
 const find = async (params: Props["params"]) => {
@@ -35,37 +35,53 @@ export default async function Page({ params }: Props) {
         )}
       </p>
       <div className="sh-detail">
-        <div className="sh-pic" style={{ background: need?.color ?? "#EDF1F5" }}>
-          <Art id={p.id} category={p.category} title={`${p.name}のイメージイラスト`} />
-        </div>
+        <Gallery photos={p.photos} name={p.name} />
         <div>
           <h1>{p.name}</h1>
           <p className="sh-price big">
-            {yenJa(p.price)}
-            <small>税込</small>
+            {priceLabel(p)}
+            {p.price > 0 && <small>税込</small>}
           </p>
           <p>{p.description}</p>
-          <AddToCart id={p.id} soldOut={p.soldOut} />
+          <OrderForm item={p} />
           <dl className="sh-dl">
             <div>
               <dt>送料</dt>
               <dd>全国一律 {yenJa(shop.shipping)}</dd>
             </div>
+            {p.madeToOrder && (
+              <div>
+                <dt>お届け</dt>
+                <dd>ご注文を受けてから、手づくりします</dd>
+              </div>
+            )}
             <div>
               <dt>お支払い</dt>
               <dd>クレジットカード</dd>
             </div>
           </dl>
-          <p className="sh-note">絵は商品のイメージで、実物とは異なります。</p>
+          {p.notes.length > 0 && (
+            <div className="sh-care">
+              <h2>ご使用の前に</h2>
+              <ul>
+                {p.notes.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="sh-note">写真の柄は一例です。生地の在庫により、同じ柄をご用意できないことがあります。</p>
           <p className="sh-ask">
             サイズや使い方に迷ったら、<Link href="/shop/consultation">オンライン相談</Link>もご利用ください。
           </p>
         </div>
       </div>
-      <section className="sh-sec">
-        <h2>ほかの商品</h2>
-        <Items items={others} />
-      </section>
+      {others.length > 0 && (
+        <section className="sh-sec">
+          <h2>ほかの商品</h2>
+          <Items items={others} />
+        </section>
+      )}
     </div>
   );
 }

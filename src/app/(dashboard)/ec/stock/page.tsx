@@ -5,7 +5,8 @@ import StockMovementForm from "@/components/StockMovementForm";
 const TYPE_LABEL = { in: "入庫", out: "出庫", adjust: "調整" } as const;
 
 export default async function StockPage() {
-  const [products, movements] = await Promise.all([productStore.list(), stockStore.list()]);
+  const [all, movements] = await Promise.all([productStore.list(), stockStore.list()]);
+  const products = all.filter((p) => !p.madeToOrder); // 注文を受けてから作る商品は在庫を数えない
 
   return (
     <div>

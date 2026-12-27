@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, ShoppingBag, X } from "lucide-react";
-import { Logo } from "./Art";
+import { Logo } from "./Logo";
 import { useCart } from "./cart";
 
 const LINKS = [
@@ -17,7 +17,7 @@ const LINKS = [
 export default function Header() {
   const [open, setOpen] = useState(false);
   const path = usePathname();
-  const count = Object.values(useCart()).reduce((a, b) => a + b, 0);
+  const count = useCart().reduce((t, l) => t + l.n, 0);
   return (
     <header className="sh-header">
       <div className="sh-wrap sh-bar">

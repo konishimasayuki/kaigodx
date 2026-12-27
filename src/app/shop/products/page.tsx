@@ -12,18 +12,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   return (
     <div className="sh-wrap sh-page">
       <h1>{cur ? `「${cur.label}」の商品` : "商品"}</h1>
-      <nav className="sh-filter" aria-label="困りごとで絞り込む">
+      <nav className="sh-filter" aria-label="使う場面で絞り込む">
         <Link href="/shop/products" aria-current={cur ? undefined : "true"}>
           すべて
         </Link>
-        {NEEDS.map((n) => (
+        {NEEDS.filter((n) => all.some((p) => n.cats.includes(p.category))).map((n) => (
           <Link key={n.key} href={`/shop/products?need=${n.key}`} aria-current={cur === n ? "true" : undefined}>
             {n.label}
           </Link>
         ))}
       </nav>
       {items.length ? <Items items={items} /> : <p>この分類の商品は準備中です。</p>}
-      <p className="sh-note">商品と価格は掲載予定のものです。絵は商品のイメージで、実物とは異なります。</p>
+      <p className="sh-note">写真の柄は一例です。生地の在庫により、同じ柄をご用意できないことがあります。</p>
     </div>
   );
 }

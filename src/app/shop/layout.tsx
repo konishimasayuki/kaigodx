@@ -6,12 +6,12 @@ import "@fontsource/zen-maru-gothic/900.css";
 import "@fontsource/darumadrop-one/latin-400.css";
 import "./shop.css";
 import Header from "@/components/shop/Header";
-import { Logo } from "@/components/shop/Art";
+import { Logo } from "@/components/shop/Logo";
 import { loadShop } from "@/lib/shop";
 
 export const metadata: Metadata = {
-  title: { default: "KOU+(コウプラス) 子どもの介護用品とオンライン相談", template: "%s | KOU+(コウプラス)" },
-  description: "障がいのある子ども・医療的ケア児のための介護用品のお店。介護の困りごとのオンライン相談も受け付けます。",
+  title: { default: "KOU+(コウプラス) 手づくりのケア用品とオンライン相談", template: "%s | KOU+(コウプラス)" },
+  description: "医療的ケアのある子どものための、手づくりケア用品のお店。介護の困りごとのオンライン相談も受け付けます。",
   robots: { index: false, follow: false }, // 開店するまでは検索に出さない
 };
 

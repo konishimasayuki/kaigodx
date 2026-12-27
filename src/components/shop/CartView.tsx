@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Art from "./Art";
-import { clearCart, setQty, useCart, useReady } from "./cart";
+import Photo from "./Photo";
+import { clearCart, lineKey, setQty, useCart, useReady } from "./cart";
+import { quote } from "@/lib/options";
 import type { ShopItem } from "@/lib/shop";
 
 const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
@@ -11,9 +12,14 @@ type Props = { items: ShopItem[]; shipping: number };
 
 function useLines(items: ShopItem[]) {
   const cart = useCart();
-  // 販売をやめた商品・在庫切れの商品は数えない
-  const lines = items.filter((p) => cart[p.id] && !p.soldOut).map((p) => ({ p, n: cart[p.id] }));
-  return { lines, sum: lines.reduce((t, l) => t + l.p.price * l.n, 0) };
+  // 販売をやめた商品・在庫切れ・選択肢が変わって作れなくなった内容は数えない。金額は毎回、今の価格で計算する
+  const lines = cart.flatMap((l) => {
+    const p = items.find((x) => x.id === l.id);
+    if (!p || p.soldOut || p.price <= 0) return [];
+    const q = quote(p.price, p.options, l.v);
+    return q.ok ? [{ key: lineKey(l), p, n: l.n, price: q.price, detail: q.lines.map((x) => `${x.label}: ${x.value}`) }] : [];
+  });
+  return { lines, sum: lines.reduce((t, l) => t + l.price * l.n, 0) };
 }
 function Total({ sum, shipping }: { sum: number; shipping: number }) {
   return (
@@ -50,28 +56,29 @@ export function CartView({ items, shipping }: Props) {
   return (
     <div className="sh-cols">
       <ul className="sh-lines">
-        {lines.map(({ p, n }) => (
-          <li key={p.id}>
+        {lines.map(({ key, p, n, price, detail }) => (
+          <li key={key}>
             <span className="sh-thumb">
-              <Art id={p.id} category={p.category} />
+              <Photo src={p.photos[0]} />
             </span>
             <div>
               <Link href={`/shop/products/${encodeURIComponent(p.id)}`}>{p.name}</Link>
-              <p>{yen(p.price)}</p>
+              {detail.length > 0 && <p className="sh-hint">{detail.join(" / ")}</p>}
+              <p>{yen(price)}</p>
               <div className="sh-qty">
-                <button type="button" aria-label={`${p.name}を1つ減らす`} onClick={() => setQty(p.id, n - 1)}>
+                <button type="button" aria-label={`${p.name}を1つ減らす`} onClick={() => setQty(key, n - 1)}>
                   −
                 </button>
                 <span aria-live="polite">{n}</span>
-                <button type="button" aria-label={`${p.name}を1つ増やす`} onClick={() => setQty(p.id, n + 1)}>
+                <button type="button" aria-label={`${p.name}を1つ増やす`} onClick={() => setQty(key, n + 1)}>
                   +
                 </button>
-                <button type="button" className="sh-text" onClick={() => setQty(p.id, 0)}>
+                <button type="button" className="sh-text" onClick={() => setQty(key, 0)}>
                   削除
                 </button>
               </div>
             </div>
-            <b>{yen(p.price * n)}</b>
+            <b>{yen(price * n)}</b>
           </li>
         ))}
       </ul>
@@ -139,12 +146,12 @@ export function Checkout({ items, shipping }: Props) {
       </div>
       <aside className="sh-side">
         <ul className="sh-mini">
-          {lines.map(({ p, n }) => (
-            <li key={p.id}>
+          {lines.map(({ key, p, n, price }) => (
+            <li key={key}>
               <span>
                 {p.name} × {n}
               </span>
-              <span>{yen(p.price * n)}</span>
+              <span>{yen(price * n)}</span>
             </li>
           ))}
         </ul>
